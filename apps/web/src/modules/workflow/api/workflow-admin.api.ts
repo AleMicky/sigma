@@ -7,7 +7,7 @@ import { toast } from "sonner"
 
 import { getErrorMessage, http } from "@/shared/api"
 
-/** REQ-WF-001: administración Flowable. Endpoints solo ADMIN. */
+/** REQ-WF-001 / REQ-WF-003: administración y asistente de configuración Flowable (solo ADMIN). */
 
 export type WorkflowDefinition = {
   id: string
@@ -68,6 +68,7 @@ export const workflowAdminKeys = {
     [...workflowAdminKeys.all, "instances", key, status, page] as const,
   tasks: (key: string, page: number) =>
     [...workflowAdminKeys.all, "tasks", key, page] as const,
+  flows: (id: string) => [...workflowAdminKeys.all, "flows", id] as const,
 }
 
 export const workflowAdminQueries = {
@@ -255,5 +256,93 @@ export function useUpdateTaskConfig() {
       )
     },
     onError: (err) => toast.error(getErrorMessage(err) || "Error al guardar la tarea"),
+  })
+}
+
+/** Transición BPMN: nombre legible del sequenceFlow y su condición sin `${}`. */
+export type WorkflowFlow = {
+  flowId: string
+  sourceRef: string
+  sourceName: string | null
+  targetRef: string
+  targetName: string | null
+  name: string | null
+  condition: string | null
+}
+
+export type FlowConditionPayload = {
+  name: string | null
+  condition: string | null
+}
+
+export type CreateTaskPayload = {
+  taskKey: string
+  name: string
+  assignee: string | null
+  candidateGroups: string | null
+  fields: TaskFieldConfig[]
+  properties: TaskProperty[]
+  insertAfterFlowId: string
+}
+
+export const workflowFlowQueries = {
+  list: (definitionId?: string | null) =>
+    queryOptions({
+      queryKey: workflowAdminKeys.flows(definitionId ?? ""),
+      queryFn: () =>
+        http.get<WorkflowFlow[]>(
+          `${BASE}/definitions/${encodeURIComponent(definitionId!)}/flows`,
+        ),
+      enabled: Boolean(definitionId),
+    }),
+}
+
+export function useUpdateFlowCondition() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      definitionId,
+      flowId,
+      payload,
+    }: {
+      definitionId: string
+      flowId: string
+      payload: FlowConditionPayload
+    }) =>
+      http.put<WorkflowDefinition, FlowConditionPayload>(
+        `${BASE}/definitions/${encodeURIComponent(definitionId)}/flows/${encodeURIComponent(flowId)}`,
+        payload,
+      ),
+    onSuccess: (definition) => {
+      queryClient.invalidateQueries({ queryKey: workflowAdminKeys.all })
+      toast.success(
+        `Condición guardada. Nueva versión v${definition.version} de '${definition.key}'`,
+      )
+    },
+    onError: (err) => toast.error(getErrorMessage(err) || "Error al guardar la condición"),
+  })
+}
+
+export function useCreateWorkflowTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      definitionId,
+      payload,
+    }: {
+      definitionId: string
+      payload: CreateTaskPayload
+    }) =>
+      http.post<WorkflowDefinition, CreateTaskPayload>(
+        `${BASE}/definitions/${encodeURIComponent(definitionId)}/tasks`,
+        payload,
+      ),
+    onSuccess: (definition) => {
+      queryClient.invalidateQueries({ queryKey: workflowAdminKeys.all })
+      toast.success(
+        `Tarea creada. Nueva versión v${definition.version} de '${definition.key}'`,
+      )
+    },
+    onError: (err) => toast.error(getErrorMessage(err) || "Error al crear la tarea"),
   })
 }

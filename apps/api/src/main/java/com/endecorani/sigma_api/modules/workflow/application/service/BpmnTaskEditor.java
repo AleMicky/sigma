@@ -108,7 +108,7 @@ public class BpmnTaskEditor {
 
     // ------------------------------------------------------------------ escritura
 
-    private void applyFields(Document doc, Element ext, List<TaskFieldConfig> fields) {
+    void applyFields(Document doc, Element ext, List<TaskFieldConfig> fields) {
         Map<String, Element> existing = new LinkedHashMap<>();
         for (Element fp : children(ext, "formProperty")) {
             existing.put(fp.getAttribute("id"), fp);
@@ -143,7 +143,7 @@ public class BpmnTaskEditor {
         }
     }
 
-    private void applyProperties(Document doc, Element ext, List<TaskProperty> properties) {
+    void applyProperties(Document doc, Element ext, List<TaskProperty> properties) {
         for (Element props : children(ext, "properties")) {
             ext.removeChild(props);
         }
@@ -169,7 +169,7 @@ public class BpmnTaskEditor {
         }
     }
 
-    private Element extensionElements(Document doc, Element task) {
+    Element extensionElements(Document doc, Element task) {
         List<Element> found = children(task, "extensionElements");
         if (!found.isEmpty()) {
             return found.get(0);
@@ -186,13 +186,13 @@ public class BpmnTaskEditor {
         return ext;
     }
 
-    private void ensureNs(Element root, String attr, String ns) {
+    void ensureNs(Element root, String attr, String ns) {
         if (!root.hasAttribute(attr)) {
             root.setAttribute(attr, ns);
         }
     }
 
-    private void setOrRemove(Element e, String attr, String value) {
+    void setOrRemove(Element e, String attr, String value) {
         if (hasText(value)) {
             e.setAttribute(attr, value.trim());
         } else {
@@ -214,7 +214,7 @@ public class BpmnTaskEditor {
         return tasks;
     }
 
-    private List<Element> children(Element parent, String local) {
+    List<Element> children(Element parent, String local) {
         List<Element> result = new ArrayList<>();
         for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (n instanceof Element e && local.equals(localName(e))) {
@@ -224,13 +224,13 @@ public class BpmnTaskEditor {
         return result;
     }
 
-    private String localName(Element e) {
+    String localName(Element e) {
         String name = e.getTagName();
         int colon = name.indexOf(':');
         return colon >= 0 ? name.substring(colon + 1) : name;
     }
 
-    private Document parse(String xml) {
+    Document parse(String xml) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(false);
@@ -245,7 +245,7 @@ public class BpmnTaskEditor {
         }
     }
 
-    private String serialize(Document doc) {
+    String serialize(Document doc) {
         try {
             TransformerFactory tf = TransformerFactory.newInstance();
             tf.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -260,11 +260,11 @@ public class BpmnTaskEditor {
         }
     }
 
-    private boolean hasText(String s) {
+    boolean hasText(String s) {
         return s != null && !s.isBlank();
     }
 
-    private String emptyToNull(String s) {
+    String emptyToNull(String s) {
         return s == null || s.isEmpty() ? null : s;
     }
 

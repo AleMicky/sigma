@@ -1,8 +1,11 @@
 package com.endecorani.sigma_api.modules.workflow.presentation.controller;
 
+import com.endecorani.sigma_api.modules.workflow.application.dto.request.CreateTaskRequest;
 import com.endecorani.sigma_api.modules.workflow.application.dto.request.DeployBpmnRequest;
+import com.endecorani.sigma_api.modules.workflow.application.dto.request.FlowConditionRequest;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.BpmnResponse;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.DefinitionResponse;
+import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.FlowConfig;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.InstanceResponse;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.PageResult;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.TaskConfig;
@@ -56,6 +59,29 @@ public class WorkflowAdminController {
             @Valid @RequestBody TaskConfig request
     ) {
         return service.actualizarTarea(definitionId, taskKey, request);
+    }
+
+    @GetMapping("/definitions/{definitionId}/flows")
+    public List<FlowConfig> listarFlujos(@PathVariable String definitionId) {
+        return service.listarFlujosDefinicion(definitionId);
+    }
+
+    @PutMapping("/definitions/{definitionId}/flows/{flowId}")
+    public DefinitionResponse actualizarCondicionFlujo(
+            @PathVariable String definitionId,
+            @PathVariable String flowId,
+            @Valid @RequestBody FlowConditionRequest request
+    ) {
+        return service.actualizarCondicionFlujo(definitionId, flowId, request);
+    }
+
+    @PostMapping("/definitions/{definitionId}/tasks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DefinitionResponse crearTarea(
+            @PathVariable String definitionId,
+            @Valid @RequestBody CreateTaskRequest request
+    ) {
+        return service.crearTarea(definitionId, request);
     }
 
     @PostMapping("/definitions/deploy")

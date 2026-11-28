@@ -28,6 +28,18 @@ public final class WorkflowAdminResponses {
     ) {
     }
 
+    /** REQ-WF-003: configuración de un sequenceFlow para el asistente de configuración. */
+    public record FlowConfig(
+            String flowId,
+            String sourceRef,
+            String sourceName,
+            String targetRef,
+            String targetName,
+            String name,
+            String condition
+    ) {
+    }
+
     public record InstanceResponse(
             String id,
             String businessKey,

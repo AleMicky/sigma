@@ -16,7 +16,7 @@ export interface HistorialViajesMetricsProps {
 
 function formatear(valor: number | null | undefined): string {
   if (valor == null || !Number.isFinite(valor)) return "—"
-  return valor.toLocaleString()
+  return valor.toLocaleString("es-BO")
 }
 
 export function HistorialViajesMetrics({

@@ -30,7 +30,8 @@ class BpmnTaskEditorTest {
             """;
 
     private final BpmnTaskEditor editor = new BpmnTaskEditor();
-    private final WorkflowAdminService validator = new WorkflowAdminService(null, null);
+    private final WorkflowAdminService validator =
+            new WorkflowAdminService(null, null, new BpmnFlowEditor(new BpmnTaskEditor()));
 
     @Test
     void listar_devuelveTareasConCampos() {

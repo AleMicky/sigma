@@ -1,8 +1,11 @@
 package com.endecorani.sigma_api.modules.workflow.application.service;
 
+import com.endecorani.sigma_api.modules.workflow.application.dto.request.CreateTaskRequest;
 import com.endecorani.sigma_api.modules.workflow.application.dto.request.DeployBpmnRequest;
+import com.endecorani.sigma_api.modules.workflow.application.dto.request.FlowConditionRequest;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.BpmnResponse;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.DefinitionResponse;
+import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.FlowConfig;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.InstanceResponse;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.PageResult;
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.WorkflowAdminResponses.TaskConfig;
@@ -46,6 +49,7 @@ public class WorkflowAdminService {
 
     private final FlowableClient flowableClient;
     private final BpmnTaskEditor taskEditor;
+    private final BpmnFlowEditor flowEditor;
 
     public List<DefinitionResponse> listarDefiniciones() {
         FlowablePageResponse<ProcessDefinitionResponse> page = call(flowableClient::listarUltimasDefiniciones);
@@ -71,16 +75,32 @@ public class WorkflowAdminService {
     /** Edita una userTask y despliega el resultado como nueva versión (solo sobre la última versión). */
     public DefinitionResponse actualizarTarea(String definitionId, String taskKey, TaskConfig config) {
         BpmnResponse bpmn = obtenerBpmn(definitionId);
-        ProcessDefinitionResponse latest = call(() -> flowableClient.obtenerUltimaDefinicionPorKey(bpmn.key()));
-        if (latest != null && !definitionId.equals(latest.id())) {
-            throw new ConflictException(
-                    "DEFINITION_NOT_LATEST",
-                    "Existe una versión más reciente de '%s'. Recarga antes de editar.".formatted(bpmn.key())
-            );
-        }
+        validarUltimaVersion(bpmn, definitionId);
         String updated = taskEditor.actualizar(bpmn.xml(), taskKey, config);
-        String resource = bpmn.resourceName() != null ? bpmn.resourceName() : bpmn.key() + ".bpmn20.xml";
-        return desplegar(new DeployBpmnRequest(resource, updated));
+        return desplegar(new DeployBpmnRequest(resourceName(bpmn), updated));
+    }
+
+    /** REQ-WF-003: lista los sequenceFlow y sus condiciones editables. */
+    public List<FlowConfig> listarFlujosDefinicion(String definitionId) {
+        return flowEditor.listar(obtenerBpmn(definitionId).xml());
+    }
+
+    /** REQ-WF-003: edita nombre/condición de un flujo y despliega una nueva versión. */
+    public DefinitionResponse actualizarCondicionFlujo(
+            String definitionId, String flowId, FlowConditionRequest request
+    ) {
+        BpmnResponse bpmn = obtenerBpmn(definitionId);
+        validarUltimaVersion(bpmn, definitionId);
+        String updated = flowEditor.actualizarCondicion(bpmn.xml(), flowId, request);
+        return desplegar(new DeployBpmnRequest(resourceName(bpmn), updated));
+    }
+
+    /** REQ-WF-003: crea una userTask partiendo un flujo y despliega una nueva versión. */
+    public DefinitionResponse crearTarea(String definitionId, CreateTaskRequest request) {
+        BpmnResponse bpmn = obtenerBpmn(definitionId);
+        validarUltimaVersion(bpmn, definitionId);
+        String updated = flowEditor.crearTarea(bpmn.xml(), request);
+        return desplegar(new DeployBpmnRequest(resourceName(bpmn), updated));
     }
 
     public DefinitionResponse desplegar(DeployBpmnRequest request) {
@@ -141,6 +161,20 @@ public class WorkflowAdminService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private void validarUltimaVersion(BpmnResponse bpmn, String definitionId) {
+        ProcessDefinitionResponse latest = call(() -> flowableClient.obtenerUltimaDefinicionPorKey(bpmn.key()));
+        if (latest != null && !definitionId.equals(latest.id())) {
+            throw new ConflictException(
+                    "DEFINITION_NOT_LATEST",
+                    "Existe una versión más reciente de '%s'. Recarga antes de editar.".formatted(bpmn.key())
+            );
+        }
+    }
+
+    private String resourceName(BpmnResponse bpmn) {
+        return bpmn.resourceName() != null ? bpmn.resourceName() : bpmn.key() + ".bpmn20.xml";
+    }
 
     String normalizarNombreRecurso(String raw) {
         String name = raw == null ? "" : raw.trim();
