@@ -104,7 +104,6 @@ export const DOCUMENTED_SUBMODULE_ROUTES: Readonly<
     "/activos/registro-activo/nuevo",
     "/activos/registro-activo/:activoId/editar",
   ],
-  "/activos/incidentes": ["/activos/incidentes/:id"],
   "/activos/configuraciones": [
     "/activos/configuraciones/tipos-activo",
     "/activos/configuraciones/categorias-activos",
