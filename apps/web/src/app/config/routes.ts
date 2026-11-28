@@ -112,6 +112,10 @@ export const routes = {
     menus: "/seguridad/menus",
   },
 
+  flowable: {
+    root: "/flowable",
+  },
+
   cuestionarios: {
     root: "/cuestionarios",
     constructor: (cuestionarioId: string) =>

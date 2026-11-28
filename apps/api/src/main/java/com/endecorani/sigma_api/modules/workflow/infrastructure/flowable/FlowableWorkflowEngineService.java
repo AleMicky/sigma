@@ -29,6 +29,7 @@ public class FlowableWorkflowEngineService implements WorkflowEngineService {
     private final EmpleadoRepository empleadoRepository;
     private final PersonaRepository personaRepository;
     private final ConductorRepository conductorRepository;
+    private final com.endecorani.sigma_api.modules.workflow.application.service.TaskMailNotifier taskMailNotifier;
 
     private final java.util.Map<String, String> bpmnCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Set<String> verifiedProcessKeys = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -59,6 +60,7 @@ public class FlowableWorkflowEngineService implements WorkflowEngineService {
             );
         }
 
+        taskMailNotifier.notificarTareasActivas(response.id());
         return response.id();
     }
 
@@ -428,10 +430,20 @@ public class FlowableWorkflowEngineService implements WorkflowEngineService {
             }
         }
 
+        String processInstanceId = null;
+        try {
+            TaskResponse current = flowableClient.obtenerTarea(taskId);
+            processInstanceId = current != null ? current.processInstanceId() : null;
+        } catch (RuntimeException ignored) {
+            // La notificación es opcional; no bloquear la finalización de la tarea
+        }
+
         flowableClient.completarTarea(
                 taskId,
                 request
         );
+
+        taskMailNotifier.notificarTareasActivas(processInstanceId);
     }
 
     @Override
@@ -545,6 +557,13 @@ public class FlowableWorkflowEngineService implements WorkflowEngineService {
             } else {
                 String remoteResource = obtenerNombreRecurso(latestDef.resource());
                 String remoteXml = flowableClient.obtenerBpmn(latestDef.deploymentId(), remoteResource);
+                boolean gestionadoPorAdmin = remoteXml != null
+                        && remoteXml.contains(com.endecorani.sigma_api.modules.workflow.application.service.WorkflowAdminService.ADMIN_MANAGED_MARKER);
+                if (gestionadoPorAdmin) {
+                    // REQ-WF-001: versión desplegada desde el módulo de administración; no sobrescribir con el BPMN del classpath
+                    verifiedProcessKeys.add(processDefinitionKey);
+                    return;
+                }
                 if (remoteXml == null || !coincidenTareasBpmn(localXml, remoteXml)) {
                     requiereRedeploy = true;
                 }

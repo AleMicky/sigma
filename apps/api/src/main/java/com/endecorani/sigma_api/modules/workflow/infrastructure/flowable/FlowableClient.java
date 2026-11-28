@@ -5,6 +5,7 @@ import com.endecorani.sigma_api.modules.workflow.application.dto.request.StartPr
 import com.endecorani.sigma_api.modules.workflow.application.dto.response.ProcessInstanceResponse;
 import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.dto.FlowablePageResponse;
 import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.dto.ProcessDefinitionResponse;
+import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.dto.HistoricProcessInstanceResponse;
 import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.dto.HistoricTaskResponse;
 import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.dto.TaskResponse;
 import com.endecorani.sigma_api.modules.workflow.infrastructure.flowable.exception.FlowableIntegrationException;
@@ -29,6 +30,9 @@ public class FlowableClient {
     private static final ParameterizedTypeReference<FlowablePageResponse<TaskResponse>> TASK_PAGE_TYPE =
             new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<FlowablePageResponse<HistoricTaskResponse>> HISTORIC_TASK_PAGE_TYPE =
+            new ParameterizedTypeReference<>() {};
+
+    private static final ParameterizedTypeReference<FlowablePageResponse<HistoricProcessInstanceResponse>> HISTORIC_INSTANCE_PAGE_TYPE =
             new ParameterizedTypeReference<>() {};
 
     private final RestClient restClient;
@@ -214,6 +218,104 @@ public class FlowableClient {
                         .retrieve()
                         .toBodilessEntity(),
                 "Error cancelando la instancia de proceso %s en Flowable".formatted(processInstanceId)
+        );
+    }
+
+    public TaskResponse obtenerTarea(String taskId) {
+        return execute(
+                () -> restClient.get()
+                        .uri("/runtime/tasks/{id}", taskId)
+                        .retrieve()
+                        .body(TaskResponse.class),
+                "Error consultando la tarea %s en Flowable".formatted(taskId)
+        );
+    }
+
+    public FlowablePageResponse<ProcessDefinitionResponse> listarUltimasDefiniciones() {
+        return execute(
+                () -> restClient.get()
+                        .uri(uriBuilder -> uriBuilder
+                                .path("/repository/process-definitions")
+                                .queryParam("latest", true)
+                                .queryParam("size", 200)
+                                .queryParam("sort", "name")
+                                .build())
+                        .retrieve()
+                        .body(PROCESS_DEF_PAGE_TYPE),
+                "Error consultando definiciones de procesos en Flowable"
+        );
+    }
+
+    public String obtenerBpmnPorDefinicion(String processDefinitionId) {
+        return execute(
+                () -> restClient.get()
+                        .uri("/repository/process-definitions/{id}/resourcedata", processDefinitionId)
+                        .retrieve()
+                        .body(String.class),
+                "Error obteniendo el BPMN de la definición %s".formatted(processDefinitionId)
+        );
+    }
+
+    public void cambiarEstadoDefinicion(String processDefinitionId, String action) {
+        executeVoid(
+                () -> restClient.put()
+                        .uri("/repository/process-definitions/{id}", processDefinitionId)
+                        .body(java.util.Map.of("action", action, "includeProcessInstances", false))
+                        .retrieve()
+                        .toBodilessEntity(),
+                "Error cambiando el estado de la definición %s".formatted(processDefinitionId)
+        );
+    }
+
+    public FlowablePageResponse<HistoricProcessInstanceResponse> listarInstancias(
+            String processDefinitionKey,
+            Boolean finished,
+            int start,
+            int size
+    ) {
+        return execute(
+                () -> restClient.get()
+                        .uri(uriBuilder -> {
+                            uriBuilder.path("/history/historic-process-instances")
+                                    .queryParam("start", start)
+                                    .queryParam("size", size)
+                                    .queryParam("sort", "startTime")
+                                    .queryParam("order", "desc");
+                            if (processDefinitionKey != null && !processDefinitionKey.isBlank()) {
+                                uriBuilder.queryParam("processDefinitionKey", processDefinitionKey);
+                            }
+                            if (finished != null) {
+                                uriBuilder.queryParam("finished", finished);
+                            }
+                            return uriBuilder.build();
+                        })
+                        .retrieve()
+                        .body(HISTORIC_INSTANCE_PAGE_TYPE),
+                "Error consultando instancias de procesos en Flowable"
+        );
+    }
+
+    public FlowablePageResponse<TaskResponse> listarTareasActivas(
+            String processDefinitionKey,
+            int start,
+            int size
+    ) {
+        return execute(
+                () -> restClient.get()
+                        .uri(uriBuilder -> {
+                            uriBuilder.path("/runtime/tasks")
+                                    .queryParam("start", start)
+                                    .queryParam("size", size)
+                                    .queryParam("sort", "createTime")
+                                    .queryParam("order", "desc");
+                            if (processDefinitionKey != null && !processDefinitionKey.isBlank()) {
+                                uriBuilder.queryParam("processDefinitionKey", processDefinitionKey);
+                            }
+                            return uriBuilder.build();
+                        })
+                        .retrieve()
+                        .body(TASK_PAGE_TYPE),
+                "Error consultando tareas activas en Flowable"
         );
     }
 

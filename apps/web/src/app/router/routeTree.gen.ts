@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './../../routes/login'
 import { Route as DashboardIndexRouteImport } from './../../routes/_dashboard/index'
 import { Route as DashboardActivosRouteRouteImport } from './../../routes/_dashboard/activos/route'
 import { Route as DashboardCuestionariosRouteRouteImport } from './../../routes/_dashboard/cuestionarios/route'
+import { Route as DashboardFlowableRouteRouteImport } from './../../routes/_dashboard/flowable/route'
 import { Route as DashboardGestionVehicularRouteRouteImport } from './../../routes/_dashboard/gestion-vehicular/route'
 import { Route as DashboardInventariosRouteRouteImport } from './../../routes/_dashboard/inventarios/route'
 import { Route as DashboardMantenimientosRouteRouteImport } from './../../routes/_dashboard/mantenimientos/route'
@@ -25,6 +26,11 @@ import { Route as DashboardActivosIndexRouteImport } from './../../routes/_dashb
 import { Route as DashboardCuestionariosIndexRouteImport } from './../../routes/_dashboard/cuestionarios/index'
 import { Route as DashboardCuestionariosMisPendientesRouteImport } from './../../routes/_dashboard/cuestionarios/mis-pendientes'
 import { Route as DashboardCuestionariosResultadosRouteImport } from './../../routes/_dashboard/cuestionarios/resultados'
+import { Route as DashboardFlowableIndexRouteImport } from './../../routes/_dashboard/flowable/index'
+import { Route as DashboardFlowableDefinicionesRouteImport } from './../../routes/_dashboard/flowable/definiciones'
+import { Route as DashboardFlowableInstanciasRouteImport } from './../../routes/_dashboard/flowable/instancias'
+import { Route as DashboardFlowableRegistroRouteImport } from './../../routes/_dashboard/flowable/registro'
+import { Route as DashboardFlowableTareasRouteImport } from './../../routes/_dashboard/flowable/tareas'
 import { Route as DashboardGestionVehicularIndexRouteImport } from './../../routes/_dashboard/gestion-vehicular/index'
 import { Route as DashboardInventariosIndexRouteImport } from './../../routes/_dashboard/inventarios/index'
 import { Route as DashboardInventariosCategoriasRouteRouteImport } from './../../routes/_dashboard/inventarios/categorias/route'
@@ -147,6 +153,11 @@ const DashboardCuestionariosRouteRoute =
     path: '/cuestionarios',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardFlowableRouteRoute = DashboardFlowableRouteRouteImport.update({
+  id: '/flowable',
+  path: '/flowable',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardGestionVehicularRouteRoute =
   DashboardGestionVehicularRouteRouteImport.update({
     id: '/gestion-vehicular',
@@ -210,6 +221,34 @@ const DashboardCuestionariosResultadosRoute =
     path: '/resultados',
     getParentRoute: () => DashboardCuestionariosRouteRoute,
   } as any)
+const DashboardFlowableIndexRoute = DashboardFlowableIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardFlowableRouteRoute,
+} as any)
+const DashboardFlowableDefinicionesRoute =
+  DashboardFlowableDefinicionesRouteImport.update({
+    id: '/definiciones',
+    path: '/definiciones',
+    getParentRoute: () => DashboardFlowableRouteRoute,
+  } as any)
+const DashboardFlowableInstanciasRoute =
+  DashboardFlowableInstanciasRouteImport.update({
+    id: '/instancias',
+    path: '/instancias',
+    getParentRoute: () => DashboardFlowableRouteRoute,
+  } as any)
+const DashboardFlowableRegistroRoute =
+  DashboardFlowableRegistroRouteImport.update({
+    id: '/registro',
+    path: '/registro',
+    getParentRoute: () => DashboardFlowableRouteRoute,
+  } as any)
+const DashboardFlowableTareasRoute = DashboardFlowableTareasRouteImport.update({
+  id: '/tareas',
+  path: '/tareas',
+  getParentRoute: () => DashboardFlowableRouteRoute,
+} as any)
 const DashboardGestionVehicularIndexRoute =
   DashboardGestionVehicularIndexRouteImport.update({
     id: '/',
@@ -796,6 +835,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/activos': typeof DashboardActivosRouteRouteWithChildren
   '/cuestionarios': typeof DashboardCuestionariosRouteRouteWithChildren
+  '/flowable': typeof DashboardFlowableRouteRouteWithChildren
   '/gestion-vehicular': typeof DashboardGestionVehicularRouteRouteWithChildren
   '/inventarios': typeof DashboardInventariosRouteRouteWithChildren
   '/mantenimientos': typeof DashboardMantenimientosRouteRouteWithChildren
@@ -816,6 +856,10 @@ export interface FileRoutesByFullPath {
   '/mantenimientos/tipos-mantenimiento': typeof DashboardMantenimientosTiposMantenimientoRouteRouteWithChildren
   '/cuestionarios/mis-pendientes': typeof DashboardCuestionariosMisPendientesRoute
   '/cuestionarios/resultados': typeof DashboardCuestionariosResultadosRoute
+  '/flowable/definiciones': typeof DashboardFlowableDefinicionesRoute
+  '/flowable/instancias': typeof DashboardFlowableInstanciasRoute
+  '/flowable/registro': typeof DashboardFlowableRegistroRoute
+  '/flowable/tareas': typeof DashboardFlowableTareasRoute
   '/inventarios/nuevo': typeof DashboardInventariosNuevoRoute
   '/parametros/catalogos': typeof DashboardParametrosCatalogosRoute
   '/parametros/gestion': typeof DashboardParametrosGestionRoute
@@ -824,6 +868,7 @@ export interface FileRoutesByFullPath {
   '/parametros/unidades-medida': typeof DashboardParametrosUnidadesMedidaRoute
   '/activos/': typeof DashboardActivosIndexRoute
   '/cuestionarios/': typeof DashboardCuestionariosIndexRoute
+  '/flowable/': typeof DashboardFlowableIndexRoute
   '/gestion-vehicular/': typeof DashboardGestionVehicularIndexRoute
   '/inventarios/': typeof DashboardInventariosIndexRoute
   '/mantenimientos/': typeof DashboardMantenimientosIndexRoute
@@ -911,6 +956,10 @@ export interface FileRoutesByTo {
   '/': typeof DashboardIndexRoute
   '/cuestionarios/mis-pendientes': typeof DashboardCuestionariosMisPendientesRoute
   '/cuestionarios/resultados': typeof DashboardCuestionariosResultadosRoute
+  '/flowable/definiciones': typeof DashboardFlowableDefinicionesRoute
+  '/flowable/instancias': typeof DashboardFlowableInstanciasRoute
+  '/flowable/registro': typeof DashboardFlowableRegistroRoute
+  '/flowable/tareas': typeof DashboardFlowableTareasRoute
   '/inventarios/nuevo': typeof DashboardInventariosNuevoRoute
   '/parametros/catalogos': typeof DashboardParametrosCatalogosRoute
   '/parametros/gestion': typeof DashboardParametrosGestionRoute
@@ -919,6 +968,7 @@ export interface FileRoutesByTo {
   '/parametros/unidades-medida': typeof DashboardParametrosUnidadesMedidaRoute
   '/activos': typeof DashboardActivosIndexRoute
   '/cuestionarios': typeof DashboardCuestionariosIndexRoute
+  '/flowable': typeof DashboardFlowableIndexRoute
   '/gestion-vehicular': typeof DashboardGestionVehicularIndexRoute
   '/inventarios': typeof DashboardInventariosIndexRoute
   '/mantenimientos': typeof DashboardMantenimientosIndexRoute
@@ -1004,6 +1054,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_dashboard/activos': typeof DashboardActivosRouteRouteWithChildren
   '/_dashboard/cuestionarios': typeof DashboardCuestionariosRouteRouteWithChildren
+  '/_dashboard/flowable': typeof DashboardFlowableRouteRouteWithChildren
   '/_dashboard/gestion-vehicular': typeof DashboardGestionVehicularRouteRouteWithChildren
   '/_dashboard/inventarios': typeof DashboardInventariosRouteRouteWithChildren
   '/_dashboard/mantenimientos': typeof DashboardMantenimientosRouteRouteWithChildren
@@ -1025,6 +1076,10 @@ export interface FileRoutesById {
   '/_dashboard/mantenimientos/tipos-mantenimiento': typeof DashboardMantenimientosTiposMantenimientoRouteRouteWithChildren
   '/_dashboard/cuestionarios/mis-pendientes': typeof DashboardCuestionariosMisPendientesRoute
   '/_dashboard/cuestionarios/resultados': typeof DashboardCuestionariosResultadosRoute
+  '/_dashboard/flowable/definiciones': typeof DashboardFlowableDefinicionesRoute
+  '/_dashboard/flowable/instancias': typeof DashboardFlowableInstanciasRoute
+  '/_dashboard/flowable/registro': typeof DashboardFlowableRegistroRoute
+  '/_dashboard/flowable/tareas': typeof DashboardFlowableTareasRoute
   '/_dashboard/inventarios/nuevo': typeof DashboardInventariosNuevoRoute
   '/_dashboard/parametros/catalogos': typeof DashboardParametrosCatalogosRoute
   '/_dashboard/parametros/gestion': typeof DashboardParametrosGestionRoute
@@ -1033,6 +1088,7 @@ export interface FileRoutesById {
   '/_dashboard/parametros/unidades-medida': typeof DashboardParametrosUnidadesMedidaRoute
   '/_dashboard/activos/': typeof DashboardActivosIndexRoute
   '/_dashboard/cuestionarios/': typeof DashboardCuestionariosIndexRoute
+  '/_dashboard/flowable/': typeof DashboardFlowableIndexRoute
   '/_dashboard/gestion-vehicular/': typeof DashboardGestionVehicularIndexRoute
   '/_dashboard/inventarios/': typeof DashboardInventariosIndexRoute
   '/_dashboard/mantenimientos/': typeof DashboardMantenimientosIndexRoute
@@ -1120,6 +1176,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/activos'
     | '/cuestionarios'
+    | '/flowable'
     | '/gestion-vehicular'
     | '/inventarios'
     | '/mantenimientos'
@@ -1140,6 +1197,10 @@ export interface FileRouteTypes {
     | '/mantenimientos/tipos-mantenimiento'
     | '/cuestionarios/mis-pendientes'
     | '/cuestionarios/resultados'
+    | '/flowable/definiciones'
+    | '/flowable/instancias'
+    | '/flowable/registro'
+    | '/flowable/tareas'
     | '/inventarios/nuevo'
     | '/parametros/catalogos'
     | '/parametros/gestion'
@@ -1148,6 +1209,7 @@ export interface FileRouteTypes {
     | '/parametros/unidades-medida'
     | '/activos/'
     | '/cuestionarios/'
+    | '/flowable/'
     | '/gestion-vehicular/'
     | '/inventarios/'
     | '/mantenimientos/'
@@ -1235,6 +1297,10 @@ export interface FileRouteTypes {
     | '/'
     | '/cuestionarios/mis-pendientes'
     | '/cuestionarios/resultados'
+    | '/flowable/definiciones'
+    | '/flowable/instancias'
+    | '/flowable/registro'
+    | '/flowable/tareas'
     | '/inventarios/nuevo'
     | '/parametros/catalogos'
     | '/parametros/gestion'
@@ -1243,6 +1309,7 @@ export interface FileRouteTypes {
     | '/parametros/unidades-medida'
     | '/activos'
     | '/cuestionarios'
+    | '/flowable'
     | '/gestion-vehicular'
     | '/inventarios'
     | '/mantenimientos'
@@ -1327,6 +1394,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_dashboard/activos'
     | '/_dashboard/cuestionarios'
+    | '/_dashboard/flowable'
     | '/_dashboard/gestion-vehicular'
     | '/_dashboard/inventarios'
     | '/_dashboard/mantenimientos'
@@ -1348,6 +1416,10 @@ export interface FileRouteTypes {
     | '/_dashboard/mantenimientos/tipos-mantenimiento'
     | '/_dashboard/cuestionarios/mis-pendientes'
     | '/_dashboard/cuestionarios/resultados'
+    | '/_dashboard/flowable/definiciones'
+    | '/_dashboard/flowable/instancias'
+    | '/_dashboard/flowable/registro'
+    | '/_dashboard/flowable/tareas'
     | '/_dashboard/inventarios/nuevo'
     | '/_dashboard/parametros/catalogos'
     | '/_dashboard/parametros/gestion'
@@ -1356,6 +1428,7 @@ export interface FileRouteTypes {
     | '/_dashboard/parametros/unidades-medida'
     | '/_dashboard/activos/'
     | '/_dashboard/cuestionarios/'
+    | '/_dashboard/flowable/'
     | '/_dashboard/gestion-vehicular/'
     | '/_dashboard/inventarios/'
     | '/_dashboard/mantenimientos/'
@@ -1479,6 +1552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCuestionariosRouteRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/flowable': {
+      id: '/_dashboard/flowable'
+      path: '/flowable'
+      fullPath: '/flowable'
+      preLoaderRoute: typeof DashboardFlowableRouteRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_dashboard/gestion-vehicular': {
       id: '/_dashboard/gestion-vehicular'
       path: '/gestion-vehicular'
@@ -1555,6 +1635,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/cuestionarios/resultados'
       preLoaderRoute: typeof DashboardCuestionariosResultadosRouteImport
       parentRoute: typeof DashboardCuestionariosRouteRoute
+    }
+    '/_dashboard/flowable/': {
+      id: '/_dashboard/flowable/'
+      path: '/'
+      fullPath: '/flowable/'
+      preLoaderRoute: typeof DashboardFlowableIndexRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
+    }
+    '/_dashboard/flowable/definiciones': {
+      id: '/_dashboard/flowable/definiciones'
+      path: '/definiciones'
+      fullPath: '/flowable/definiciones'
+      preLoaderRoute: typeof DashboardFlowableDefinicionesRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
+    }
+    '/_dashboard/flowable/instancias': {
+      id: '/_dashboard/flowable/instancias'
+      path: '/instancias'
+      fullPath: '/flowable/instancias'
+      preLoaderRoute: typeof DashboardFlowableInstanciasRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
+    }
+    '/_dashboard/flowable/registro': {
+      id: '/_dashboard/flowable/registro'
+      path: '/registro'
+      fullPath: '/flowable/registro'
+      preLoaderRoute: typeof DashboardFlowableRegistroRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
+    }
+    '/_dashboard/flowable/tareas': {
+      id: '/_dashboard/flowable/tareas'
+      path: '/tareas'
+      fullPath: '/flowable/tareas'
+      preLoaderRoute: typeof DashboardFlowableTareasRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
     }
     '/_dashboard/gestion-vehicular/': {
       id: '/_dashboard/gestion-vehicular/'
@@ -2308,6 +2423,28 @@ const DashboardCuestionariosRouteRouteWithChildren =
     DashboardCuestionariosRouteRouteChildren,
   )
 
+interface DashboardFlowableRouteRouteChildren {
+  DashboardFlowableDefinicionesRoute: typeof DashboardFlowableDefinicionesRoute
+  DashboardFlowableInstanciasRoute: typeof DashboardFlowableInstanciasRoute
+  DashboardFlowableRegistroRoute: typeof DashboardFlowableRegistroRoute
+  DashboardFlowableTareasRoute: typeof DashboardFlowableTareasRoute
+  DashboardFlowableIndexRoute: typeof DashboardFlowableIndexRoute
+}
+
+const DashboardFlowableRouteRouteChildren: DashboardFlowableRouteRouteChildren =
+  {
+    DashboardFlowableDefinicionesRoute: DashboardFlowableDefinicionesRoute,
+    DashboardFlowableInstanciasRoute: DashboardFlowableInstanciasRoute,
+    DashboardFlowableRegistroRoute: DashboardFlowableRegistroRoute,
+    DashboardFlowableTareasRoute: DashboardFlowableTareasRoute,
+    DashboardFlowableIndexRoute: DashboardFlowableIndexRoute,
+  }
+
+const DashboardFlowableRouteRouteWithChildren =
+  DashboardFlowableRouteRoute._addFileChildren(
+    DashboardFlowableRouteRouteChildren,
+  )
+
 interface DashboardGestionVehicularRouteRouteChildren {
   DashboardGestionVehicularIndexRoute: typeof DashboardGestionVehicularIndexRoute
   DashboardGestionVehicularControlesActivosNuevoRoute: typeof DashboardGestionVehicularControlesActivosNuevoRoute
@@ -2753,6 +2890,7 @@ const DashboardSeguridadRouteRouteWithChildren =
 interface DashboardRouteChildren {
   DashboardActivosRouteRoute: typeof DashboardActivosRouteRouteWithChildren
   DashboardCuestionariosRouteRoute: typeof DashboardCuestionariosRouteRouteWithChildren
+  DashboardFlowableRouteRoute: typeof DashboardFlowableRouteRouteWithChildren
   DashboardGestionVehicularRouteRoute: typeof DashboardGestionVehicularRouteRouteWithChildren
   DashboardInventariosRouteRoute: typeof DashboardInventariosRouteRouteWithChildren
   DashboardMantenimientosRouteRoute: typeof DashboardMantenimientosRouteRouteWithChildren
@@ -2767,6 +2905,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardActivosRouteRoute: DashboardActivosRouteRouteWithChildren,
   DashboardCuestionariosRouteRoute:
     DashboardCuestionariosRouteRouteWithChildren,
+  DashboardFlowableRouteRoute: DashboardFlowableRouteRouteWithChildren,
   DashboardGestionVehicularRouteRoute:
     DashboardGestionVehicularRouteRouteWithChildren,
   DashboardInventariosRouteRoute: DashboardInventariosRouteRouteWithChildren,

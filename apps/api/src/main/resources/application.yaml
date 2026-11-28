@@ -104,3 +104,9 @@ flowable:
   base-url: ${FLOWABLE_BASE_URL}
   username: ${FLOWABLE_USERNAME}
   password: ${FLOWABLE_PASSWORD}
+# REQ-WF-002: microservicio externo de correo (SIGMA solo envía la plantilla de la tarea)
+mail-service:
+  enabled: ${MAIL_SERVICE_ENABLED:false}
+  base-url: ${MAIL_SERVICE_BASE_URL:}
+  send-path: ${MAIL_SERVICE_SEND_PATH:/api/v1/emails}
+  api-key: ${MAIL_SERVICE_API_KEY:}
