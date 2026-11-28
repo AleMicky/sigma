@@ -272,4 +272,73 @@ class CuestionarioAsignacionServiceTest {
         assertEquals(1, resp.respuestas().size());
         assertEquals("Puntualidad", resp.respuestas().get(0).preguntaEnunciadoSnapshot());
     }
+
+    @Test
+    void devAdminFullAccess_habilitadoYAdmin_permiteListarYResponderAsignacionAjena() {
+        service.setDevAdminFullAccess(true);
+        when(securityUtils.isAdmin()).thenReturn(true);
+
+        UUID asignacionId = UUID.randomUUID();
+        UUID cuestId = UUID.randomUUID();
+        UUID preguntaId = UUID.randomUUID();
+        UUID entidadId = UUID.randomUUID();
+        UUID otroEmpleadoId = UUID.randomUUID();
+
+        CuestionarioAsignacion ajena = CuestionarioAsignacion.builder()
+                .id(asignacionId)
+                .cuestionarioId(cuestId)
+                .cuestionarioVersion(1)
+                .entidadTipo("SOLICITUD_VEHICULAR")
+                .entidadId(entidadId)
+                .evaluadorEmpleadoId(otroEmpleadoId)
+                .estado(EstadoAsignacionCuestionario.PENDIENTE)
+                .anonimoEnReportes(false)
+                .build();
+
+        CuestionarioPregunta p1 = CuestionarioPregunta.builder()
+                .id(preguntaId)
+                .cuestionarioId(cuestId)
+                .enunciado("Seguridad")
+                .tipoPregunta(TipoPregunta.ESTRELLAS_1_5)
+                .obligatoria(true)
+                .peso(BigDecimal.ONE)
+                .activo(true)
+                .build();
+
+        when(asignacionRepository.findByEntidadTipoAndEntidadIdIn("SOLICITUD_VEHICULAR", List.of(entidadId)))
+                .thenReturn(List.of(ajena));
+        when(cuestionarioRepository.findAllById(any())).thenReturn(List.of(
+                Cuestionario.builder().id(cuestId).codigo("C1").nombre("Encuesta").build()
+        ));
+        when(springVEmpleadoRepository.findAllById(any())).thenReturn(List.of());
+
+        List<AsignacionCuestionarioResponse> lote = service.listarMisAsignacionesEnLote(
+                "SOLICITUD_VEHICULAR", List.of(entidadId)
+        );
+        assertEquals(1, lote.size());
+
+        when(asignacionRepository.findById(asignacionId)).thenReturn(Optional.of(ajena));
+        when(cuestionarioService.cargarPreguntasConOpciones(cuestId, true)).thenReturn(List.of(p1));
+        when(respuestaDetalleRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(asignacionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(cuestionarioRepository.findById(cuestId)).thenReturn(Optional.of(
+                Cuestionario.builder().id(cuestId).codigo("C1").nombre("Encuesta").build()
+        ));
+        when(springVEmpleadoRepository.findById(otroEmpleadoId)).thenReturn(Optional.empty());
+        when(cuestionarioService.obtenerDetallePreguntasActivas(cuestId)).thenReturn(
+                new CuestionarioDetalleResponse(cuestId, "C1", "Encuesta", null, "GESTION_VEHICULAR", "SOLICITUD_VEHICULAR", "AL_FINALIZAR",
+                        1, EstadoCuestionario.PUBLICADO, false, false, true, 1L, List.of(), Instant.now(), null)
+        );
+
+        AsignacionDetalleResponse resp = service.responder(
+                asignacionId,
+                new ResponderCuestionarioRequest(
+                        "Prueba en dev",
+                        List.of(new ResponderPreguntaItemRequest(preguntaId, null, BigDecimal.valueOf(4), null, null, null))
+                )
+        );
+
+        assertEquals(EstadoAsignacionCuestionario.RESPONDIDO, resp.asignacion().estado());
+        assertEquals(new BigDecimal("4.00"), resp.asignacion().puntajeTotal());
+    }
 }

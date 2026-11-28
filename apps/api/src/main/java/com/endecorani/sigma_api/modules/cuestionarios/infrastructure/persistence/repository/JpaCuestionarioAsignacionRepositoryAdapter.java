@@ -74,6 +74,25 @@ public class JpaCuestionarioAsignacionRepositoryAdapter implements CuestionarioA
     }
 
     @Override
+    public Page<CuestionarioAsignacion> findAllWithFilters(
+            EstadoAsignacionCuestionario estado,
+            String entidadTipo,
+            Pageable pageable
+    ) {
+        Specification<CuestionarioAsignacionEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (estado != null) {
+                predicates.add(cb.equal(root.get("estado"), estado));
+            }
+            if (entidadTipo != null && !entidadTipo.isBlank()) {
+                predicates.add(cb.equal(cb.upper(root.get("entidadTipo")), entidadTipo.trim().toUpperCase(Locale.ROOT)));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return springRepository.findAll(spec, pageable).map(mapper::toDomain);
+    }
+
+    @Override
     public List<CuestionarioAsignacion> findByEntidadTipoAndEntidadId(String entidadTipo, UUID entidadId) {
         return springRepository.findByEntidadTipoAndEntidadIdOrderByFechaHabilitacionDesc(entidadTipo, entidadId)
                 .stream()
@@ -107,6 +126,21 @@ public class JpaCuestionarioAsignacionRepositoryAdapter implements CuestionarioA
         }
         return springRepository
                 .findByEvaluadorEmpleadoIdAndEntidadTipoAndEntidadIdIn(evaluadorEmpleadoId, entidadTipo, entidadIds)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<CuestionarioAsignacion> findByEntidadTipoAndEntidadIdIn(
+            String entidadTipo,
+            Collection<UUID> entidadIds
+    ) {
+        if (entidadIds == null || entidadIds.isEmpty()) {
+            return List.of();
+        }
+        return springRepository
+                .findByEntidadTipoAndEntidadIdInOrderByFechaHabilitacionDesc(entidadTipo, entidadIds)
                 .stream()
                 .map(mapper::toDomain)
                 .toList();

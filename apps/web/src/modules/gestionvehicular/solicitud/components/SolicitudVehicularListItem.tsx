@@ -136,7 +136,11 @@ export function SolicitudVehicularListItem({
   className,
 }: Readonly<SolicitudVehicularListItemProps>) {
   const estadoNorm = (solicitud.estado ?? "").trim().toLowerCase()
-  const isFinalizada = estadoNorm === "finalizada"
+  const isFinalizada =
+    estadoNorm === "finalizada" ||
+    estadoNorm === "finalizado" ||
+    estadoNorm === "completada" ||
+    estadoNorm === "completado"
   const isBorrador = estadoNorm === "borrador" || estadoNorm === "pendiente"
   const isObservado = estadoNorm === "observado"
   const isRetorno =
@@ -677,6 +681,31 @@ export function SolicitudVehicularListItem({
               )
             })}
           </div>
+        </div>
+      )}
+
+      {/* 4. FOOTER DE EVALUACIÓN POST-VIAJE (CUANDO FINALIZA EL FLUJO) */}
+      {isFinalizada && cuestionarioAsignacion?.estado === "PENDIENTE" && (
+        <div
+          className="pt-2 border-t border-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-warning/10 -mx-2.5 sm:-mx-3.5 -mb-2.5 sm:-mb-3.5 p-2.5 sm:px-3.5 rounded-b-xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[11.5px] font-semibold text-foreground truncate">
+              Viaje finalizado · {cuestionarioAsignacion.cuestionarioNombre}
+            </span>
+            <span className="text-[11px] text-muted-foreground truncate">
+              {cuestionarioAsignacion.evaluadoNombre
+                ? `Evalúa el servicio del conductor: ${cuestionarioAsignacion.evaluadoNombre}`
+                : "Completa la evaluación del servicio recibido en este viaje."}
+            </span>
+          </div>
+
+          <CuestionarioEntidadAction
+            asignacion={cuestionarioAsignacion}
+            onResponded={onCuestionarioResponded}
+            className="shrink-0"
+          />
         </div>
       )}
     </div>

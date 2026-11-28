@@ -32,6 +32,12 @@ public interface CuestionarioAsignacionRepository {
             Pageable pageable
     );
 
+    Page<CuestionarioAsignacion> findAllWithFilters(
+            EstadoAsignacionCuestionario estado,
+            String entidadTipo,
+            Pageable pageable
+    );
+
     List<CuestionarioAsignacion> findByEntidadTipoAndEntidadId(String entidadTipo, UUID entidadId);
 
     List<CuestionarioAsignacion> findByEntidadTipoAndEntidadIdAndEvaluadorEmpleadoId(
@@ -42,6 +48,11 @@ public interface CuestionarioAsignacionRepository {
 
     List<CuestionarioAsignacion> findByEvaluadorEmpleadoIdAndEntidadTipoAndEntidadIdIn(
             UUID evaluadorEmpleadoId,
+            String entidadTipo,
+            Collection<UUID> entidadIds
+    );
+
+    List<CuestionarioAsignacion> findByEntidadTipoAndEntidadIdIn(
             String entidadTipo,
             Collection<UUID> entidadIds
     );

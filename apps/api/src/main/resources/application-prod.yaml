@@ -28,6 +28,9 @@ springdoc:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  cuestionarios:
+    # Bloqueado siempre en producción: solo el evaluador asignado puede responder sus cuestionarios.
+    dev-admin-full-access: false
   keycloak:
     token-url: ${KEYCLOAK_TOKEN_URL}
     logout-url: ${KEYCLOAK_LOGOUT_URL}

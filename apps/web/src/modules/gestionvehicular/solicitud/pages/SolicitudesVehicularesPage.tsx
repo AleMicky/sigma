@@ -22,7 +22,9 @@ import { useClampPage, usePaginatedSearch } from "@/shared/hooks/use-paginated-s
 import { cn } from "@/shared/lib/utils"
 
 import { cuestionarioQueries } from "@/modules/cuestionarios/api/cuestionario.queries"
+import { cuestionarioService } from "@/modules/cuestionarios/api/cuestionario.service"
 import type { AsignacionCuestionario } from "@/modules/cuestionarios/api/cuestionario.types"
+import { ResponderCuestionarioDialog } from "@/modules/cuestionarios/components/ResponderCuestionarioDialog"
 import { ENTIDAD_TIPO_SOLICITUD_VEHICULAR } from "@/modules/cuestionarios/lib/cuestionario.utils"
 import { tipoSolicitudVehicularQueries } from "@/modules/gestionvehicular/tipo-solicitud/api/tipo-solicitud.queries"
 import {
@@ -58,6 +60,9 @@ export function SolicitudesVehicularesPage() {
   )
   const [historyItem, setHistoryItem] = useState<SolicitudVehicular | null>(null)
   const [deletingItem, setDeletingItem] = useState<SolicitudVehicular | null>(null)
+  const [autoOpenAsignacionId, setAutoOpenAsignacionId] = useState<string | null>(
+    null
+  )
 
   // Búsqueda paginada sin resetKey agresivo para no borrar el término al alternar filtros
   const search = usePaginatedSearch({
@@ -163,7 +168,15 @@ export function SolicitudesVehicularesPage() {
   const finalizadasIds = useMemo(
     () =>
       solicitudes
-        .filter((s) => (s.estado ?? "").trim().toUpperCase() === "FINALIZADA")
+        .filter((s) => {
+          const estado = (s.estado ?? "").trim().toUpperCase()
+          return (
+            estado === "FINALIZADA" ||
+            estado === "FINALIZADO" ||
+            estado === "COMPLETADA" ||
+            estado === "COMPLETADO"
+          )
+        })
         .map((s) => s.id),
     [solicitudes]
   )
@@ -378,16 +391,14 @@ export function SolicitudesVehicularesPage() {
                 : "evaluaciones pendientes de viajes finalizados."}
             </span>
           </div>
-          <Link to={routes.cuestionarios.misPendientes}>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              className="h-7 gap-1 rounded-lg border-warning/40 bg-background/80 text-xs font-semibold text-warning hover:bg-warning/15 hover:text-warning"
-            >
-              Ver mis evaluaciones
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            size="xs"
+            render={<Link to={routes.cuestionarios.misPendientes} />}
+            className="h-7 gap-1 rounded-lg border-warning/40 bg-background/80 text-xs font-semibold text-warning hover:bg-warning/15 hover:text-warning"
+          >
+            Ver mis evaluaciones
+          </Button>
         </div>
       )}
 
@@ -537,12 +548,45 @@ export function SolicitudesVehicularesPage() {
         entityId={target?.item.id}
         onExecute={async ({ variables }) => {
           if (!target) return
-          await completarWorkflowMutation.mutateAsync({
+          const updated = await completarWorkflowMutation.mutateAsync({
             id: target.item.id,
             payload: { variables },
           })
+          const nuevoEstado = (updated?.estado ?? "").trim().toUpperCase()
+          if (
+            nuevoEstado === "FINALIZADA" ||
+            nuevoEstado === "FINALIZADO" ||
+            nuevoEstado === "COMPLETADA" ||
+            nuevoEstado === "COMPLETADO"
+          ) {
+            try {
+              const asignaciones =
+                await cuestionarioService.listMisAsignacionesLote({
+                  entidadTipo: ENTIDAD_TIPO_SOLICITUD_VEHICULAR,
+                  entidadIds: [target.item.id],
+                })
+              const pendiente = asignaciones.find(
+                (item) => item.estado === "PENDIENTE"
+              )
+              if (pendiente) {
+                setAutoOpenAsignacionId(pendiente.id)
+              }
+            } catch {
+              // No bloquear el cierre del flujo si falla la consulta de evaluación
+            }
+          }
         }}
         onSuccess={closeAction}
+      />
+
+      <ResponderCuestionarioDialog
+        asignacionId={autoOpenAsignacionId}
+        open={Boolean(autoOpenAsignacionId)}
+        onOpenChange={(open) => {
+          if (!open) setAutoOpenAsignacionId(null)
+        }}
+        mode="responder"
+        onSuccess={handleCuestionarioResponded}
       />
 
       {/* Diálogo para consultar trazabilidad e historial de tareas */}

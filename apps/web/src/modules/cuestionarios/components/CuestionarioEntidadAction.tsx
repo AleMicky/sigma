@@ -12,6 +12,7 @@ import { ResponderCuestionarioDialog } from "./ResponderCuestionarioDialog"
 export type CuestionarioEntidadActionProps = {
   asignacion?: AsignacionCuestionario | null
   compact?: boolean
+  canRespond?: boolean
   ctaLabel?: string
   className?: string
   onResponded?: () => void
@@ -20,6 +21,7 @@ export type CuestionarioEntidadActionProps = {
 export function CuestionarioEntidadAction({
   asignacion,
   compact = false,
+  canRespond = true,
   ctaLabel,
   className,
   onResponded,
@@ -37,6 +39,14 @@ export function CuestionarioEntidadAction({
   const buttonLabel = ctaLabel || defaultCta
 
   if (asignacion.estado === "PENDIENTE") {
+    if (!canRespond) {
+      return (
+        <StatusBadge variant="warning" size={compact ? "sm" : "md"} className={className}>
+          Evaluación pendiente del solicitante
+        </StatusBadge>
+      )
+    }
+
     return (
       <>
         <Button

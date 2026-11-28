@@ -28,6 +28,8 @@ import com.endecorani.sigma_api.shared.domain.exception.ForbiddenException;
 import com.endecorani.sigma_api.shared.domain.exception.ResourceNotFoundException;
 import com.endecorani.sigma_api.shared.util.StringUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -75,6 +77,14 @@ public class CuestionarioAsignacionService {
     private final UsuarioRepository usuarioRepository;
     private final EmpleadoRepository empleadoRepository;
     private final SpringVEmpleadoRepository springVEmpleadoRepository;
+    private boolean devAdminFullAccess = false;
+
+    @Autowired(required = false)
+    public void setDevAdminFullAccess(
+            @Value("${app.cuestionarios.dev-admin-full-access:false}") boolean devAdminFullAccess
+    ) {
+        this.devAdminFullAccess = devAdminFullAccess;
+    }
 
     @Transactional
     public Optional<CuestionarioAsignacion> crearAsignacionSiExistePublicado(
@@ -140,20 +150,24 @@ public class CuestionarioAsignacionService {
             String entidadTipo
     ) {
         Pageable pageable = pageRequest.toPageable(SORT_FIELDS);
-        UUID empleadoId = obtenerEmpleadoIdActual();
-        if (empleadoId == null) {
-            return PageResponse.of(
-                    Collections.emptyList(),
-                    new PageImpl<>(Collections.emptyList(), pageable, 0)
-            );
-        }
-
         EstadoAsignacionCuestionario estadoFiltro = parseEstadoFiltro(estado);
         String entidadTipoNorm = normalizarClave(entidadTipo);
+        UUID empleadoId = obtenerEmpleadoIdActual();
 
-        Page<CuestionarioAsignacion> page = asignacionRepository.findByEvaluadorWithFilters(
-                empleadoId, estadoFiltro, entidadTipoNorm, pageable
-        );
+        Page<CuestionarioAsignacion> page;
+        if (isDevAdminFullAccess()) {
+            page = asignacionRepository.findAllWithFilters(estadoFiltro, entidadTipoNorm, pageable);
+        } else {
+            if (empleadoId == null) {
+                return PageResponse.of(
+                        Collections.emptyList(),
+                        new PageImpl<>(Collections.emptyList(), pageable, 0)
+                );
+            }
+            page = asignacionRepository.findByEvaluadorWithFilters(
+                    empleadoId, estadoFiltro, entidadTipoNorm, pageable
+            );
+        }
 
         if (page.isEmpty()) {
             return PageResponse.of(List.of(), page);
@@ -206,12 +220,16 @@ public class CuestionarioAsignacionService {
         }
 
         UUID empleadoId = obtenerEmpleadoIdActual();
-        if (empleadoId == null) {
-            return List.of();
+        List<CuestionarioAsignacion> asignaciones;
+        if (isDevAdminFullAccess()) {
+            asignaciones = asignacionRepository.findByEntidadTipoAndEntidadIdIn(entidadTipoNorm, entidadIds);
+        } else {
+            if (empleadoId == null) {
+                return List.of();
+            }
+            asignaciones = asignacionRepository
+                    .findByEvaluadorEmpleadoIdAndEntidadTipoAndEntidadIdIn(empleadoId, entidadTipoNorm, entidadIds);
         }
-
-        List<CuestionarioAsignacion> asignaciones = asignacionRepository
-                .findByEvaluadorEmpleadoIdAndEntidadTipoAndEntidadIdIn(empleadoId, entidadTipoNorm, entidadIds);
 
         return mapearAsignaciones(asignaciones, empleadoId, false);
     }
@@ -243,7 +261,8 @@ public class CuestionarioAsignacionService {
         CuestionarioAsignacion asignacion = obtenerPorId(asignacionId);
         UUID empleadoId = obtenerEmpleadoIdActual();
 
-        if (empleadoId == null || !empleadoId.equals(asignacion.getEvaluadorEmpleadoId())) {
+        boolean esDueno = empleadoId != null && empleadoId.equals(asignacion.getEvaluadorEmpleadoId());
+        if (!esDueno && !isDevAdminFullAccess()) {
             throw new ForbiddenException("Solo el evaluador asignado puede responder este cuestionario");
         }
 
@@ -443,6 +462,10 @@ public class CuestionarioAsignacionService {
                 .flatMap(empleadoRepository::findFirstByPersonaId)
                 .map(Empleado::getId)
                 .orElse(null);
+    }
+
+    private boolean isDevAdminFullAccess() {
+        return devAdminFullAccess && securityUtils.isAdmin();
     }
 
     private boolean esAdminOSupervisor() {

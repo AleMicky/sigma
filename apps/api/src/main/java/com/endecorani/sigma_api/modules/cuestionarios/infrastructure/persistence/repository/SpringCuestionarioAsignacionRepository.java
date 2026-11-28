@@ -39,6 +39,11 @@ public interface SpringCuestionarioAsignacionRepository
             Collection<UUID> entidadIds
     );
 
+    List<CuestionarioAsignacionEntity> findByEntidadTipoAndEntidadIdInOrderByFechaHabilitacionDesc(
+            String entidadTipo,
+            Collection<UUID> entidadIds
+    );
+
     boolean existsByCuestionarioId(UUID cuestionarioId);
 
     boolean existsByCuestionarioIdAndEstado(UUID cuestionarioId, EstadoAsignacionCuestionario estado);

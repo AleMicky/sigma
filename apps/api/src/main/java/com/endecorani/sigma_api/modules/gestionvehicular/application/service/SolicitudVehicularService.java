@@ -786,7 +786,9 @@ public class SolicitudVehicularService {
 
     private boolean isRetornoEstado(String estado) {
         return ESTADO_FINALIZADA.equalsIgnoreCase(estado)
-                || ESTADO_FINALIZADO.equalsIgnoreCase(estado);
+                || ESTADO_FINALIZADO.equalsIgnoreCase(estado)
+                || "COMPLETADA".equalsIgnoreCase(estado)
+                || "COMPLETADO".equalsIgnoreCase(estado);
     }
 
     private boolean hasSalidaData(Map<String, Object> variables, String nuevoEstado) {
@@ -1314,6 +1316,18 @@ public class SolicitudVehicularService {
     private UUID resolverConductorId(SolicitudVehicular domain) {
         if (domain.getConductorAsignadoId() == null) {
             resolverVariablesProceso(domain);
+        }
+        if (domain.getConductorAsignadoId() == null && domain.getId() != null) {
+            List<AsignacionVehicular> asignaciones = asignacionVehicularRepository
+                    .findBySolicitudVehicularId(domain.getId());
+            if (asignaciones != null) {
+                for (AsignacionVehicular asignacion : asignaciones) {
+                    if (asignacion.getConductorId() != null) {
+                        domain.setConductorAsignadoId(asignacion.getConductorId());
+                        break;
+                    }
+                }
+            }
         }
         return domain.getConductorAsignadoId();
     }
