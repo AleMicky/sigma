@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Filter, type LucideIcon } from "lucide-react
 
 import { OptionsCombobox } from "@/shared/components/options-combobox"
 import { Button } from "@/shared/components/ui/button"
+import { cn } from "@/shared/lib/utils"
 
 import type { WorkflowDefinition } from "../api/workflow-admin.api"
 import { definitionOptions } from "./workflow-utils"
@@ -13,23 +14,43 @@ export function PageHeader({
   description,
   icon: Icon,
   action,
+  compact = false,
 }: {
   title: string
   description: string
   icon?: LucideIcon
   action?: ReactNode
+  /** Densidad reducida para pantallas de configuración con grafos o tablas extensas. */
+  compact?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-start gap-3">
+    <div
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
+        compact && "gap-2",
+      )}
+    >
+      <div className={cn("flex items-start gap-3", compact && "gap-2")}>
         {Icon && (
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary">
-            <Icon className="size-5" />
+          <span
+            className={cn(
+              "mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary",
+              compact && "size-8 rounded-lg",
+            )}
+          >
+            <Icon className={cn("size-5", compact && "size-4")} />
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="font-heading text-xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-0.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <h1 className={cn("font-heading text-xl font-semibold tracking-tight", compact && "text-lg")}>
+            {title}
+          </h1>
+          <p
+            className={cn(
+              "mt-0.5 max-w-2xl text-sm leading-relaxed text-muted-foreground",
+              compact && "text-xs leading-snug",
+            )}
+          >
             {description}
           </p>
         </div>
@@ -145,7 +166,7 @@ export function StatCard({
   tone = "default",
 }: {
   label: string
-  value: number
+  value: number | string
   icon: LucideIcon
   tone?: "default" | "success" | "warning"
 }) {

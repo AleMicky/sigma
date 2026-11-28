@@ -66,8 +66,11 @@ export const workflowAdminKeys = {
   bpmn: (id: string) => [...workflowAdminKeys.all, "bpmn", id] as const,
   instances: (key: string, status: string, page: number) =>
     [...workflowAdminKeys.all, "instances", key, status, page] as const,
+  instancesCount: (key: string, status: string) =>
+    [...workflowAdminKeys.all, "instances-count", key, status] as const,
   tasks: (key: string, page: number) =>
     [...workflowAdminKeys.all, "tasks", key, page] as const,
+  tasksCount: (key: string) => [...workflowAdminKeys.all, "tasks-count", key] as const,
   flows: (id: string) => [...workflowAdminKeys.all, "flows", id] as const,
 }
 
@@ -105,12 +108,37 @@ export const workflowAdminQueries = {
         ),
     }),
 
+  /** Total de instancias por estado; `size: 1` para traer sólo el contador. */
+  instancesCount: (key: string, status: "" | "true" | "false") =>
+    queryOptions({
+      queryKey: workflowAdminKeys.instancesCount(key, status),
+      queryFn: () =>
+        http.get<WorkflowAdminPage<WorkflowAdminInstance>>(`${BASE}/instances`, {
+          params: {
+            processDefinitionKey: key || undefined,
+            finished: status || undefined,
+            page: 0,
+            size: 1,
+          },
+        }),
+    }),
+
   tasks: (key: string, page: number) =>
     queryOptions({
       queryKey: workflowAdminKeys.tasks(key, page),
       queryFn: () =>
         http.get<WorkflowAdminPage<WorkflowAdminTask>>(`${BASE}/tasks`, {
           params: { processDefinitionKey: key || undefined, page, size: 20 },
+        }),
+    }),
+
+  /** Total de tareas activas; `size: 1` para traer sólo el contador. */
+  tasksCount: (key: string) =>
+    queryOptions({
+      queryKey: workflowAdminKeys.tasksCount(key),
+      queryFn: () =>
+        http.get<WorkflowAdminPage<WorkflowAdminTask>>(`${BASE}/tasks`, {
+          params: { processDefinitionKey: key || undefined, page: 0, size: 1 },
         }),
     }),
 }

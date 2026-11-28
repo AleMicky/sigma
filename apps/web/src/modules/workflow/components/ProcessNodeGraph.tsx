@@ -1,5 +1,7 @@
 import { useId, useMemo } from "react"
 
+import { cn } from "@/shared/lib/utils"
+
 import { describeCondition } from "./workflow-config-helpers"
 import { ProcessNodeCard } from "./ProcessNodeCard"
 import {
@@ -55,22 +57,27 @@ export function ProcessNodeGraph({
   selectedId,
   onSelect,
   onEditFlow,
+  className,
 }: {
   nodes: ProcessNode[]
   selectedId: string | undefined
   onSelect: (id: string) => void
   onEditFlow: (flowId: string) => void
+  className?: string
 }) {
   const layout = useMemo(() => layoutProcessGraph(nodes), [nodes])
   const markerId = `wf-arrow-${useId().replace(/:/g, "")}`
 
   return (
-    <section aria-label="Diagrama del proceso" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Haz clic en un nodo para configurarlo o en una flecha para editar su condición.
+    <section
+      aria-label="Diagrama del proceso"
+      className={cn("flex min-h-0 flex-1 flex-col gap-1.5", className)}
+    >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-[11px] text-muted-foreground">
+          Clic en un nodo: detalle · clic en una flecha: condición
         </p>
-        <ul className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        <ul className="flex flex-wrap items-center gap-2.5 text-[10px] text-muted-foreground">
           {LEGEND.map((item) => (
             <li key={item.label} className="flex items-center gap-1.5">
               <span className={`size-2 rounded-full ${item.className}`} />
@@ -83,11 +90,16 @@ export function ProcessNodeGraph({
       <div
         role="region"
         aria-label="Grafo de pasos del proceso"
-        className="max-h-[30rem] overflow-auto rounded-xl border border-border/70 bg-muted/20 p-1"
+        className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/70 bg-muted/20 p-0.5"
       >
         <div
           className="relative"
-          style={{ width: layout.width, height: layout.height, minWidth: "100%" }}
+          style={{
+            width: layout.width,
+            height: layout.height,
+            minWidth: "100%",
+            minHeight: "100%",
+          }}
         >
           <svg
             aria-hidden="true"

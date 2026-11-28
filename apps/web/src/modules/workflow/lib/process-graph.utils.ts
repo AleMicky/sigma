@@ -32,11 +32,11 @@ export type ProcessGraphLayout = {
   height: number
 }
 
-export const NODE_WIDTH = 208
-export const NODE_HEIGHT = 96
-const COLUMN_GAP = 56
-const ROW_GAP = 72
-const PADDING = 24
+export const NODE_WIDTH = 190
+export const NODE_HEIGHT = 76
+const COLUMN_GAP = 40
+const ROW_GAP = 44
+const PADDING = 16
 
 export function nodeKind(node: ProcessNode): ProcessNodeKind {
   if (node.task) return "task"

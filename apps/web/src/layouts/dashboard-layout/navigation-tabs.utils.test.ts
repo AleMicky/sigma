@@ -91,6 +91,12 @@ describe("isFormOrTransientPath", () => {
     ).toBe(true)
   })
 
+  it("trata la configuración de Flowable como edición, no como pestaña", () => {
+    expect(isFormOrTransientPath("/flowable/configuracion/solicitud:1:despliegue")).toBe(true)
+    expect(isFormOrTransientPath("/flowable/configuracion/def-1")).toBe(true)
+    expect(isFormOrTransientPath("/flowable/definiciones")).toBe(false)
+  })
+
   it("respeta listados y la raíz", () => {
     expect(isFormOrTransientPath("/")).toBe(false)
     expect(isFormOrTransientPath("/activos/catalogo")).toBe(false)

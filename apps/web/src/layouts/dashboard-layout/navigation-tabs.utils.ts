@@ -144,6 +144,12 @@ export function isFormOrTransientPath(pathname: string): boolean {
   const cleanPath = pathname.toLowerCase().trim()
   const segments = cleanPath.split("/").filter(Boolean)
 
+  // La configuración de Flowable es una vista de edición: se abre desde el
+  // listado de definiciones y no debe quedarse en el historial de pestañas.
+  // El id de definición no siempre es UUID/numérico, por eso se excluye la ruta
+  // completa y no se depende solo de la detección genérica de identificadores.
+  if (cleanPath.startsWith("/flowable/configuracion/")) return true
+
   const formKeywords = [
     "nuevo",
     "nueva",

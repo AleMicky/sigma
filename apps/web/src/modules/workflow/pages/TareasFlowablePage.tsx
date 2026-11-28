@@ -1,27 +1,69 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { ListChecks } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { ListChecks, RefreshCw } from "lucide-react"
 
 import { PageShell } from "@/shared/components/page-shell"
+import { Button } from "@/shared/components/ui/button"
 
-import { workflowAdminQueries } from "../api/workflow-admin.api"
+import {
+  workflowAdminKeys,
+  workflowAdminQueries,
+} from "../api/workflow-admin.api"
+import { PageHeader } from "../components/workflow-shared"
+import { TasksFilterBar } from "../components/TasksFilterBar"
+import { TasksSummaryCards } from "../components/TasksSummaryCards"
 import { TasksTab } from "../components/TasksTab"
-import { KeyFilter, PageHeader } from "../components/workflow-shared"
 
-/** Tareas de usuario abiertas en el motor. */
+/** Tareas de usuario abiertas, enfocadas en seguimiento administrativo. */
 export function TareasFlowablePage() {
+  const queryClient = useQueryClient()
   const [processKey, setProcessKey] = useState("")
-  const query = useQuery(workflowAdminQueries.definitions())
+  const [search, setSearch] = useState("")
+  const definitionsQuery = useQuery(workflowAdminQueries.definitions())
+
+  function clearFilters() {
+    setProcessKey("")
+    setSearch("")
+  }
 
   return (
-    <PageShell layout="scroll" className="gap-4">
-      <PageHeader
-        title="Tareas activas"
-        description="Tareas de usuario abiertas actualmente en el motor."
-        icon={ListChecks}
+    <PageShell layout="scroll" className="gap-3">
+      <div className="shrink-0">
+        <PageHeader
+          compact
+          title="Tareas activas"
+          description="Revisá las tareas pendientes del motor: responsable, trámite y antigüedad. Filtrá por proceso y buscá en la página cargada."
+          icon={ListChecks}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={definitionsQuery.isFetching}
+              onClick={() => void queryClient.invalidateQueries({ queryKey: workflowAdminKeys.all })}
+            >
+              <RefreshCw className={definitionsQuery.isFetching ? "animate-spin" : undefined} />
+              Actualizar
+            </Button>
+          }
+        />
+      </div>
+
+      <TasksFilterBar
+        definitions={definitionsQuery.data ?? []}
+        processKey={processKey}
+        onProcessKeyChange={setProcessKey}
+        search={search}
+        onSearchChange={setSearch}
       />
-      <KeyFilter value={processKey} onChange={setProcessKey} definitions={query.data ?? []} />
-      <TasksTab processKey={processKey} />
+      <TasksSummaryCards processKey={processKey} />
+      <TasksTab
+        key={`${processKey}|${search}`}
+        processKey={processKey}
+        search={search}
+        definitions={definitionsQuery.data ?? []}
+        onClearFilters={clearFilters}
+        onClearSearch={() => setSearch("")}
+      />
     </PageShell>
   )
 }

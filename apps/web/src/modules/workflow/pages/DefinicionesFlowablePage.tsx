@@ -55,7 +55,7 @@ export function DefinicionesFlowablePage() {
         onRetry={() => void query.refetch()}
         onEdit={(definition) => setEditor({ definition })}
         onConfigure={(definition) =>
-          void navigate({ to: routes.flowable.configurar(definition.id) })
+          void navigate({ to: routes.flowable.configurar(definition.id), replace: true })
         }
       />
       {editor && (

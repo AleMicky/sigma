@@ -44,7 +44,7 @@ export function ProcessNodeCard({
       onClick={() => onSelect(node.id)}
       style={{ left: node.x, top: node.y, width: NODE_WIDTH, height: NODE_HEIGHT }}
       className={cn(
-        "absolute flex flex-col gap-1 rounded-xl border bg-card p-2.5 text-left shadow-xs transition-all hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "absolute flex flex-col gap-0.5 rounded-lg border bg-card p-2 text-left shadow-xs transition-all hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         selected
           ? "border-primary/50 bg-primary/5 ring-2 ring-primary/30"
           : "border-border/80 hover:border-primary/30",
@@ -53,11 +53,11 @@ export function ProcessNodeCard({
       <span className="flex min-w-0 items-center gap-1.5">
         <span
           className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-md",
+            "flex size-5 shrink-0 items-center justify-center rounded",
             kind.iconClass,
           )}
         >
-          <Icon className="size-3.5" />
+          <Icon className="size-3" />
         </span>
         <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
           {kind.label}
@@ -66,8 +66,8 @@ export function ProcessNodeCard({
           {node.id}
         </span>
       </span>
-      <span className="truncate text-sm font-medium">{node.name}</span>
-      <span className="truncate text-[11px] text-muted-foreground">
+      <span className="truncate text-xs font-medium">{node.name}</span>
+      <span className="truncate text-[10px] text-muted-foreground">
         {node.task
           ? `${friendlyAssignee(node.task.assignee)} · ${node.task.fields.length} campo(s)`
           : `${node.outgoing.length} salida(s)`}
