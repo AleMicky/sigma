@@ -114,6 +114,8 @@ export const routes = {
 
   flowable: {
     root: "/flowable",
+    definiciones: "/flowable/definiciones",
+    configurar: (definitionId: string) => `/flowable/configuracion/${definitionId}`,
   },
 
   cuestionarios: {

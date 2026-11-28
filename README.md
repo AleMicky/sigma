@@ -123,6 +123,17 @@ pnpm --filter web build     # build de producción
 pnpm --filter web lint      # ESLint
 ```
 
+#### Convenciones de frontend
+
+La fuente de verdad es `.agents/skills/sigma-frontend-web/SKILL.md`. Regla obligatoria de organización:
+
+- **Un `export function ...Page` por archivo** en `modules/<feature>/pages/`; cada ruta importa directamente esa página (no se concentran varias páginas en un mismo archivo).
+- Tablas, barras de filtros, tarjetas, diálogos y ítems de lista van en `components/<Nombre>.tsx`; helpers, constantes y tipos puros en `lib/*.ts` o `*.utils.ts`.
+- La página queda delgada: compone componentes, resuelve navegación y mantiene el estado de pantalla; reutiliza primero `@/shared/components` antes de crear nuevos componentes.
+- Los modales con formularios usan `DialogBody` (scroll interno, cabecera y pie fijos), altura máxima `94dvh` y ancho responsive; los grids de campos pasan a una columna en móvil para que nada se corte o se superponga.
+
+Ejemplo aplicado en Flowable: `DefinicionesFlowablePage.tsx`, `InstanciasFlowablePage.tsx`, `TareasFlowablePage.tsx`, `RegistroFlowablePage.tsx` y `DefinitionConfigPage.tsx`.
+
 ### App móvil
 
 Requiere Flutter con Dart >= 3.12 y un servidor API accesible (configurable en la pantalla `/settings/api`):

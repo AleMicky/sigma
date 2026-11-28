@@ -63,6 +63,7 @@ import { Route as DashboardActivosIncidentesIdRouteImport } from './../../routes
 import { Route as DashboardActivosRegistroActivoIndexRouteImport } from './../../routes/_dashboard/activos/registro-activo/index'
 import { Route as DashboardActivosRegistroActivoNuevoRouteImport } from './../../routes/_dashboard/activos/registro-activo/nuevo'
 import { Route as DashboardCuestionariosCuestionarioIdConstructorRouteImport } from './../../routes/_dashboard/cuestionarios/$cuestionarioId.constructor'
+import { Route as DashboardFlowableConfiguracionDefinitionIdRouteImport } from './../../routes/_dashboard/flowable/configuracion.$definitionId'
 import { Route as DashboardGestionVehicularAsignacionesIndexRouteImport } from './../../routes/_dashboard/gestion-vehicular/asignaciones/index'
 import { Route as DashboardGestionVehicularCalendarioReservasIndexRouteImport } from './../../routes/_dashboard/gestion-vehicular/calendario-reservas/index'
 import { Route as DashboardGestionVehicularConfiguracionesIndexRouteImport } from './../../routes/_dashboard/gestion-vehicular/configuraciones/index'
@@ -439,6 +440,12 @@ const DashboardCuestionariosCuestionarioIdConstructorRoute =
     id: '/$cuestionarioId/constructor',
     path: '/$cuestionarioId/constructor',
     getParentRoute: () => DashboardCuestionariosRouteRoute,
+  } as any)
+const DashboardFlowableConfiguracionDefinitionIdRoute =
+  DashboardFlowableConfiguracionDefinitionIdRouteImport.update({
+    id: '/configuracion/$definitionId',
+    path: '/configuracion/$definitionId',
+    getParentRoute: () => DashboardFlowableRouteRoute,
   } as any)
 const DashboardGestionVehicularAsignacionesIndexRoute =
   DashboardGestionVehicularAsignacionesIndexRouteImport.update({
@@ -879,6 +886,7 @@ export interface FileRoutesByFullPath {
   '/activos/incidentes/$id': typeof DashboardActivosIncidentesIdRoute
   '/activos/registro-activo/nuevo': typeof DashboardActivosRegistroActivoNuevoRoute
   '/cuestionarios/$cuestionarioId/constructor': typeof DashboardCuestionariosCuestionarioIdConstructorRoute
+  '/flowable/configuracion/$definitionId': typeof DashboardFlowableConfiguracionDefinitionIdRoute
   '/gestion-vehicular/controles-activos/nuevo': typeof DashboardGestionVehicularControlesActivosNuevoRoute
   '/gestion-vehicular/salidas/$salidaId': typeof DashboardGestionVehicularSalidasSalidaIdRoute
   '/gestion-vehicular/solicitudes/nueva': typeof DashboardGestionVehicularSolicitudesNuevaRoute
@@ -978,6 +986,7 @@ export interface FileRoutesByTo {
   '/activos/incidentes/$id': typeof DashboardActivosIncidentesIdRoute
   '/activos/registro-activo/nuevo': typeof DashboardActivosRegistroActivoNuevoRoute
   '/cuestionarios/$cuestionarioId/constructor': typeof DashboardCuestionariosCuestionarioIdConstructorRoute
+  '/flowable/configuracion/$definitionId': typeof DashboardFlowableConfiguracionDefinitionIdRoute
   '/gestion-vehicular/controles-activos/nuevo': typeof DashboardGestionVehicularControlesActivosNuevoRoute
   '/gestion-vehicular/salidas/$salidaId': typeof DashboardGestionVehicularSalidasSalidaIdRoute
   '/gestion-vehicular/solicitudes/nueva': typeof DashboardGestionVehicularSolicitudesNuevaRoute
@@ -1099,6 +1108,7 @@ export interface FileRoutesById {
   '/_dashboard/activos/incidentes/$id': typeof DashboardActivosIncidentesIdRoute
   '/_dashboard/activos/registro-activo/nuevo': typeof DashboardActivosRegistroActivoNuevoRoute
   '/_dashboard/cuestionarios/$cuestionarioId/constructor': typeof DashboardCuestionariosCuestionarioIdConstructorRoute
+  '/_dashboard/flowable/configuracion/$definitionId': typeof DashboardFlowableConfiguracionDefinitionIdRoute
   '/_dashboard/gestion-vehicular/controles-activos/nuevo': typeof DashboardGestionVehicularControlesActivosNuevoRoute
   '/_dashboard/gestion-vehicular/salidas/$salidaId': typeof DashboardGestionVehicularSalidasSalidaIdRoute
   '/_dashboard/gestion-vehicular/solicitudes/nueva': typeof DashboardGestionVehicularSolicitudesNuevaRoute
@@ -1220,6 +1230,7 @@ export interface FileRouteTypes {
     | '/activos/incidentes/$id'
     | '/activos/registro-activo/nuevo'
     | '/cuestionarios/$cuestionarioId/constructor'
+    | '/flowable/configuracion/$definitionId'
     | '/gestion-vehicular/controles-activos/nuevo'
     | '/gestion-vehicular/salidas/$salidaId'
     | '/gestion-vehicular/solicitudes/nueva'
@@ -1319,6 +1330,7 @@ export interface FileRouteTypes {
     | '/activos/incidentes/$id'
     | '/activos/registro-activo/nuevo'
     | '/cuestionarios/$cuestionarioId/constructor'
+    | '/flowable/configuracion/$definitionId'
     | '/gestion-vehicular/controles-activos/nuevo'
     | '/gestion-vehicular/salidas/$salidaId'
     | '/gestion-vehicular/solicitudes/nueva'
@@ -1439,6 +1451,7 @@ export interface FileRouteTypes {
     | '/_dashboard/activos/incidentes/$id'
     | '/_dashboard/activos/registro-activo/nuevo'
     | '/_dashboard/cuestionarios/$cuestionarioId/constructor'
+    | '/_dashboard/flowable/configuracion/$definitionId'
     | '/_dashboard/gestion-vehicular/controles-activos/nuevo'
     | '/_dashboard/gestion-vehicular/salidas/$salidaId'
     | '/_dashboard/gestion-vehicular/solicitudes/nueva'
@@ -1894,6 +1907,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/cuestionarios/$cuestionarioId/constructor'
       preLoaderRoute: typeof DashboardCuestionariosCuestionarioIdConstructorRouteImport
       parentRoute: typeof DashboardCuestionariosRouteRoute
+    }
+    '/_dashboard/flowable/configuracion/$definitionId': {
+      id: '/_dashboard/flowable/configuracion/$definitionId'
+      path: '/configuracion/$definitionId'
+      fullPath: '/flowable/configuracion/$definitionId'
+      preLoaderRoute: typeof DashboardFlowableConfiguracionDefinitionIdRouteImport
+      parentRoute: typeof DashboardFlowableRouteRoute
     }
     '/_dashboard/gestion-vehicular/asignaciones/': {
       id: '/_dashboard/gestion-vehicular/asignaciones/'
@@ -2429,6 +2449,7 @@ interface DashboardFlowableRouteRouteChildren {
   DashboardFlowableRegistroRoute: typeof DashboardFlowableRegistroRoute
   DashboardFlowableTareasRoute: typeof DashboardFlowableTareasRoute
   DashboardFlowableIndexRoute: typeof DashboardFlowableIndexRoute
+  DashboardFlowableConfiguracionDefinitionIdRoute: typeof DashboardFlowableConfiguracionDefinitionIdRoute
 }
 
 const DashboardFlowableRouteRouteChildren: DashboardFlowableRouteRouteChildren =
@@ -2438,6 +2459,8 @@ const DashboardFlowableRouteRouteChildren: DashboardFlowableRouteRouteChildren =
     DashboardFlowableRegistroRoute: DashboardFlowableRegistroRoute,
     DashboardFlowableTareasRoute: DashboardFlowableTareasRoute,
     DashboardFlowableIndexRoute: DashboardFlowableIndexRoute,
+    DashboardFlowableConfiguracionDefinitionIdRoute:
+      DashboardFlowableConfiguracionDefinitionIdRoute,
   }
 
 const DashboardFlowableRouteRouteWithChildren =

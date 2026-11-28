@@ -165,7 +165,7 @@ public class FlowableClient {
     }
 
     public String obtenerBpmn(String deploymentId, String resourceName) {
-        return execute(
+        byte[] xml = execute(
                 () -> restClient.get()
                         .uri(
                                 "/repository/deployments/{deploymentId}/resourcedata/{resourceName}",
@@ -173,10 +173,11 @@ public class FlowableClient {
                                 resourceName
                         )
                         .retrieve()
-                        .body(String.class),
+                        .body(byte[].class),
                 "Error obteniendo recurso BPMN '%s' del deployment %s en Flowable"
                         .formatted(resourceName, deploymentId)
         );
+        return BpmnXmlEncoding.decode(xml);
     }
 
     public void completarTarea(String taskId, CompleteTaskRequest request) {
@@ -247,13 +248,14 @@ public class FlowableClient {
     }
 
     public String obtenerBpmnPorDefinicion(String processDefinitionId) {
-        return execute(
+        byte[] xml = execute(
                 () -> restClient.get()
                         .uri("/repository/process-definitions/{id}/resourcedata", processDefinitionId)
                         .retrieve()
-                        .body(String.class),
+                        .body(byte[].class),
                 "Error obteniendo el BPMN de la definición %s".formatted(processDefinitionId)
         );
+        return BpmnXmlEncoding.decode(xml);
     }
 
     public void cambiarEstadoDefinicion(String processDefinitionId, String action) {

@@ -15,6 +15,7 @@ import { FormSection } from "@/shared/components/form-section"
 import { Button } from "@/shared/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -169,7 +170,7 @@ export function DefinitionFlowsDialog({
   )
 }
 
-function FlowConditionDialog({
+export function FlowConditionDialog({
   definition,
   flow,
   variables,
@@ -216,7 +217,7 @@ function FlowConditionDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-heading">Editar condición</DialogTitle>
           <DialogDescription>
@@ -224,7 +225,7 @@ function FlowConditionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[58vh] space-y-3 overflow-y-auto pr-1">
+        <DialogBody>
           <FormSection
             title="La transición"
             description="Cómo se verá esta decisión en el historial del proceso."
@@ -370,7 +371,7 @@ function FlowConditionDialog({
               ))}
             </ul>
           )}
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

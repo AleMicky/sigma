@@ -1,11 +1,12 @@
+import { useMemo, useState } from "react"
 import {
   Activity,
   FileCode2,
-  GitBranch,
-  ListChecks,
   PauseCircle,
   PlayCircle,
   Layers3,
+  RotateCcw,
+  SlidersHorizontal,
 } from "lucide-react"
 
 import { EmptyState } from "@/shared/components/empty-state"
@@ -25,6 +26,11 @@ import {
   useToggleDefinition,
   type WorkflowDefinition,
 } from "../api/workflow-admin.api"
+import {
+  filterDefinitions,
+  type DefinitionStatusFilter,
+} from "../lib/definition-version.utils"
+import { DefinitionsToolbar } from "./DefinitionsToolbar"
 import { FlowableErrorPanel } from "./FlowableErrorPanel"
 import { StatCard, TableCard } from "./workflow-shared"
 
@@ -34,18 +40,23 @@ export function DefinitionsTab({
   definitions,
   onRetry,
   onEdit,
-  onTasks,
-  onFlows,
+  onConfigure,
 }: {
   loading: boolean
   error: boolean
   definitions: WorkflowDefinition[]
   onRetry: () => void
   onEdit: (definition: WorkflowDefinition) => void
-  onTasks: (definition: WorkflowDefinition) => void
-  onFlows: (definition: WorkflowDefinition) => void
+  onConfigure: (definition: WorkflowDefinition) => void
 }) {
   const toggle = useToggleDefinition()
+  const [search, setSearch] = useState("")
+  const [status, setStatus] = useState<DefinitionStatusFilter>("all")
+
+  const visible = useMemo(
+    () => filterDefinitions(definitions, search, status),
+    [definitions, search, status],
+  )
 
   if (loading) return <ListSkeleton />
   if (error) {
@@ -68,7 +79,7 @@ export function DefinitionsTab({
     )
   }
 
-  const activas = definitions.filter((d) => !d.suspended).length
+  const activas = definitions.filter((definition) => !definition.suspended).length
 
   return (
     <div className="space-y-3">
@@ -83,71 +94,106 @@ export function DefinitionsTab({
         />
       </div>
 
-      <TableCard>
-        <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead>Proceso</TableHead>
-              <TableHead>Key</TableHead>
-              <TableHead>Versión</TableHead>
-              <TableHead>Recurso</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {definitions.map((d) => (
-              <TableRow key={d.id} className="transition-colors hover:bg-muted/30">
-                <TableCell>
-                  <p className="font-medium">{d.name || d.key}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Proceso desplegado</p>
-                </TableCell>
-                <TableCell className="font-mono text-xs">{d.key}</TableCell>
-                <TableCell>
-                  <StatusBadge variant="indigo" dot={false}>
-                    v{d.version}
-                  </StatusBadge>
-                </TableCell>
-                <TableCell className="max-w-48 truncate text-xs text-muted-foreground">
-                  {d.resource ?? "—"}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge variant={d.suspended ? "warning" : "success"}>
-                    {d.suspended ? "Suspendido" : "Activo"}
-                  </StatusBadge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap justify-end gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => onTasks(d)}>
-                      <ListChecks /> Tareas
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => onFlows(d)}>
-                      <GitBranch /> Condiciones
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Editar BPMN de ${d.name || d.key}`}
-                      onClick={() => onEdit(d)}
-                    >
-                      <FileCode2 /> BPMN
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={toggle.isPending}
-                      onClick={() => toggle.mutate({ id: d.id, suspend: !d.suspended })}
-                    >
-                      {d.suspended ? <PlayCircle /> : <PauseCircle />}
-                      {d.suspended ? "Activar" : "Suspender"}
-                    </Button>
-                  </div>
-                </TableCell>
+      <DefinitionsToolbar
+        search={search}
+        onSearchChange={setSearch}
+        status={status}
+        onStatusChange={setStatus}
+        visible={visible.length}
+        total={definitions.length}
+      />
+
+      {visible.length === 0 ? (
+        <TableCard>
+          <EmptyState
+            title="Sin resultados con estos filtros"
+            description="Prueba con otro texto o cambia el estado seleccionado."
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSearch("")
+                  setStatus("all")
+                }}
+              >
+                <RotateCcw /> Limpiar filtros
+              </Button>
+            }
+          />
+        </TableCard>
+      ) : (
+        <TableCard>
+          <Table>
+            <TableHeader className="bg-muted/40">
+              <TableRow>
+                <TableHead>Proceso</TableHead>
+                <TableHead>Key</TableHead>
+                <TableHead>Versión</TableHead>
+                <TableHead>Recurso</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableCard>
+            </TableHeader>
+            <TableBody>
+              {visible.map((definition) => (
+                <TableRow key={definition.id} className="transition-colors hover:bg-muted/30">
+                  <TableCell>
+                    <p className="font-medium">{definition.name || definition.key}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Proceso desplegado</p>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{definition.key}</TableCell>
+                  <TableCell>
+                    <StatusBadge variant="indigo" dot={false}>
+                      v{definition.version}
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell className="max-w-48 truncate text-xs text-muted-foreground">
+                    {definition.resource ?? "—"}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge variant={definition.suspended ? "warning" : "success"}>
+                      {definition.suspended ? "Suspendido" : "Activo"}
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      <Button size="sm" onClick={() => onConfigure(definition)}>
+                        <SlidersHorizontal /> Configurar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Publicar nueva versión de ${definition.name || definition.key}`}
+                        title="Editar BPMN y publicar una nueva versión"
+                        onClick={() => onEdit(definition)}
+                      >
+                        <FileCode2 /> Nueva versión
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={
+                          definition.suspended
+                            ? `Activar ${definition.name || definition.key}`
+                            : `Suspender ${definition.name || definition.key}`
+                        }
+                        disabled={toggle.isPending}
+                        onClick={() =>
+                          toggle.mutate({ id: definition.id, suspend: !definition.suspended })
+                        }
+                      >
+                        {definition.suspended ? <PlayCircle /> : <PauseCircle />}
+                        {definition.suspended ? "Activar" : "Suspender"}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableCard>
+      )}
     </div>
   )
 }

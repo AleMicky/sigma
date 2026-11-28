@@ -27,6 +27,7 @@ import { StatusBadge } from "@/shared/components/status-badge"
 import { Button } from "@/shared/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -174,7 +175,7 @@ export function DefinitionTasksDialog({
   )
 }
 
-function TaskEditorDialog({
+export function TaskEditorDialog({
   definition,
   task,
   onClose,
@@ -206,9 +207,9 @@ function TaskEditorDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl lg:max-w-5xl">
         <DialogHeader>
-          <DialogTitle className="font-heading">
+          <DialogTitle className="font-heading pr-10">
             Editar tarea · {task.name || task.taskKey}
           </DialogTitle>
           <DialogDescription>
@@ -216,7 +217,7 @@ function TaskEditorDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[56vh] space-y-3 overflow-y-auto pr-1">
+        <DialogBody>
           <FormSection
             step={1}
             icon={UserRound}
@@ -341,7 +342,7 @@ function TaskEditorDialog({
               ))}
             </ul>
           )}
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -388,7 +389,7 @@ function FieldsEditor({
           onChange(fields.map((item, i) => (i === index ? { ...item, ...patch } : item)))
         return (
           <div key={index} className="rounded-xl border border-border/80 bg-background/40 p-3">
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_11rem_auto] sm:items-end">
+            <div className="grid gap-2 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem_auto] [&>div]:min-w-0">
               <Field>
                 <FieldLabel htmlFor={`${uid}-label-${index}`}>Etiqueta</FieldLabel>
                 <Input
@@ -523,7 +524,10 @@ function PropertiesEditor({
         </p>
       )}
       {properties.map((property, index) => (
-        <div key={index} className="grid gap-2 sm:grid-cols-[13rem_1fr_auto] sm:items-start">
+        <div
+          key={index}
+          className="grid gap-2 sm:items-start md:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)_auto] [&>div]:min-w-0"
+        >
           <Field>
             <FieldLabel htmlFor={`${uid}-prop-${index}`}>Opción</FieldLabel>
             <OptionsCombobox
@@ -597,14 +601,16 @@ function SummaryCard({ draft }: { draft: TaskConfig }) {
   )
 }
 
-function CreateTaskDialog({
+export function CreateTaskDialog({
   definition,
   tasks,
+  initialFlowId = "",
   onClose,
   onSaved,
 }: {
   definition: WorkflowDefinition
   tasks: TaskConfig[]
+  initialFlowId?: string
   onClose: () => void
   onSaved: () => void
 }) {
@@ -616,7 +622,7 @@ function CreateTaskDialog({
   const [taskKey, setTaskKey] = useState("")
   const [assignee, setAssignee] = useState("${solicitanteId}")
   const [candidateGroups, setCandidateGroups] = useState("")
-  const [insertAfterFlowId, setInsertAfterFlowId] = useState("")
+  const [insertAfterFlowId, setInsertAfterFlowId] = useState(initialFlowId)
   const [fields, setFields] = useState<TaskFieldConfig[]>([])
   const [properties, setProperties] = useState<TaskProperty[]>([])
 
@@ -655,7 +661,7 @@ function CreateTaskDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl lg:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="font-heading">Nueva tarea · paso {step} de 3</DialogTitle>
           <DialogDescription>
@@ -664,7 +670,7 @@ function CreateTaskDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[56vh] space-y-3 overflow-y-auto pr-1">
+        <DialogBody>
           {step === 1 && (
             <FormSection
               step={1}
@@ -834,7 +840,7 @@ function CreateTaskDialog({
               ))}
             </ul>
           )}
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button
