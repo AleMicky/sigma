@@ -15,7 +15,7 @@ import { menuKeys } from "@/modules/seguridad/menu/api/menu.keys";
 import { queryClient } from "@/app/query/queryClient";
 import { authRedirectState } from "./auth-redirect-state";
 import { axiosInstance } from "./axios";
-import { parseApiError } from "./errors";
+import { isApiError, parseApiError } from "./errors";
 import { navigateToExternalUrl } from "./navigation";
 
 type ApiSuccessEnvelope<T> = {
@@ -152,7 +152,7 @@ async function refreshAccessToken(): Promise<string> {
         useAuthStore.getState().setSession({
             user: session.user,
             accessToken: session.accessToken,
-            refreshToken: session.refreshToken,
+            refreshToken: session.refreshToken ?? refreshToken,
             expiresIn: session.expiresIn,
         });
 
@@ -236,17 +236,20 @@ async function handleResponseError(
         return Promise.reject(apiError);
     }
 
+    let accessToken: string;
     try {
-        const accessToken = await refreshAccessToken();
-        config._retry = true;
-        config.headers.Authorization =
-            `Bearer ${accessToken}`;
-
-        return axiosInstance.request(config);
-    } catch {
-        redirectToLogin();
-        return Promise.reject(apiError);
+        accessToken = await refreshAccessToken();
+    } catch (refreshError) {
+        if (!isApiError(refreshError) ||
+            (refreshError.status !== undefined && refreshError.status < 500)) {
+            redirectToLogin();
+        }
+        return Promise.reject(isApiError(refreshError) ? refreshError : apiError);
     }
+
+    config._retry = true;
+    config.headers.Authorization = `Bearer ${accessToken}`;
+    return axiosInstance.request(config);
 }
 
 let interceptorsRegistered = false;
