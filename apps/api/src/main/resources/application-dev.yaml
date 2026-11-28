@@ -23,6 +23,9 @@ springdoc:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  cuestionarios:
+    # Modo pruebas (solo dev): permite al rol ADMIN ver y responder cualquier evaluación sin cambiar de usuario.
+    dev-admin-full-access: ${CUESTIONARIOS_DEV_ADMIN_FULL_ACCESS:true}
   keycloak:
     token-url: ${KEYCLOAK_TOKEN_URL:http://localhost:8081/realms/sigma/protocol/openid-connect/token}
     logout-url: ${KEYCLOAK_LOGOUT_URL:http://localhost:8081/realms/sigma/protocol/openid-connect/logout}
