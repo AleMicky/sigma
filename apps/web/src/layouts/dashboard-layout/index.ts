@@ -1,6 +1,7 @@
 export * from "./DashboardLayout"
 export * from "./AppHeader"
 export * from "./AppSidebar"
+export * from "./sidebar.utils"
 export * from "./AppBreadcrumb"
 export * from "./breadcrumb.utils"
 export * from "./UserMenu"

@@ -26,6 +26,8 @@ import {
 } from "@/shared/components/ui/sidebar"
 import { cn } from "@/shared/lib/utils"
 
+import { formatUserRoleLabel } from "./sidebar.utils"
+
 function getInitials(name: string) {
   return name
     .split(/\s+/)
@@ -43,7 +45,10 @@ export function UserMenu() {
   const logoutMutation = useLogout()
 
   const displayName = user?.name || user?.username || "Usuario"
-  const subtitle = user?.roles?.[0] ?? ""
+  const subtitle = formatUserRoleLabel(user?.roles?.[0])
+  const formattedRoles = (user?.roles ?? [])
+    .map((role) => formatUserRoleLabel(role))
+    .filter(Boolean)
   const initials = getInitials(displayName)
 
   async function handleLogout() {
@@ -63,47 +68,44 @@ export function UserMenu() {
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
-                size="default"
+                size="lg"
                 tooltip={displayName}
                 aria-label={`Menú de usuario: ${displayName}`}
-                className="group h-8.5 rounded-md px-1.5 data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground hover:bg-sidebar-accent transition-colors"
+                className="group h-10 rounded-lg px-2 transition-colors hover:bg-sidebar-accent/75 data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
               />
             }
           >
             <div className="relative shrink-0">
-              <Avatar className="size-7 rounded-md border border-primary/20 shadow-2xs">
-                <AvatarFallback className="rounded-md bg-gradient-to-br from-blue-600 via-indigo-600 to-sky-600 text-[10.5px] font-bold text-white">
+              <Avatar className="size-7.5 rounded-lg border border-sidebar-border shadow-2xs group-data-[collapsible=icon]:size-7.5">
+                <AvatarFallback className="rounded-lg bg-sidebar-primary/20 font-heading text-[11px] font-bold text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-primary/35">
                   {initials || "U"}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -bottom-0.5 -right-0.5 size-1.5 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
+              <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
             </div>
-            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate text-xs font-semibold text-sidebar-foreground">
+            <div className="grid flex-1 gap-0.5 text-left leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="truncate text-xs font-semibold text-sidebar-accent-foreground">
                 {displayName}
               </span>
               {subtitle && (
-                <div className="flex items-center gap-1">
-                  <span className="inline-block size-1 rounded-full bg-emerald-400" />
-                  <span className="truncate text-[10px] font-medium text-sidebar-foreground/65">
-                    {subtitle}
-                  </span>
-                </div>
+                <span className="truncate text-[10.5px] font-medium text-sidebar-foreground/60">
+                  {subtitle}
+                </span>
               )}
             </div>
-            <ChevronsUpDown className="ml-auto size-3.5 text-sidebar-foreground/50 transition-colors group-hover:text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+            <ChevronsUpDown className="ml-auto size-3.5 text-sidebar-foreground/50 transition-colors group-hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="min-w-56 rounded-xl p-1.5 shadow-lg border-border/60 bg-popover/98 text-xs"
+            className="min-w-56 rounded-xl border-border/60 bg-popover/98 p-1.5 text-xs shadow-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={8}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="font-normal p-2.5">
+              <DropdownMenuLabel className="p-2.5 font-normal">
                 <div className="flex items-center gap-3">
-                  <Avatar className="size-10 rounded-xl border border-primary/20 shadow-xs">
-                    <AvatarFallback className="rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-sky-600 text-xs font-bold text-white">
+                  <Avatar className="size-10 rounded-xl border border-primary/25 shadow-xs">
+                    <AvatarFallback className="rounded-xl bg-primary/15 font-heading text-xs font-bold text-primary">
                       {initials || "U"}
                     </AvatarFallback>
                   </Avatar>
@@ -116,9 +118,13 @@ export function UserMenu() {
                         {user.email}
                       </span>
                     )}
-                    <div className="mt-1 flex items-center gap-1.5 text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
-                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>{user?.roles?.length ? user.roles.join(", ") : "Sesión activa"}</span>
+                    <div className="mt-1 flex items-center gap-1.5 text-[10.5px] font-medium text-success">
+                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                      <span className="truncate">
+                        {formattedRoles.length > 0
+                          ? formattedRoles.join(" · ")
+                          : "Sesión activa"}
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -10,10 +10,6 @@ export const routes = {
     catalogo: "/activos/catalogo",
     consultaDocumentos: "/activos/consulta-documentos",
     disponibilidad: "/activos/disponibilidad",
-    incidentes: {
-      root: "/activos/incidentes",
-      detail: (id: string) => `/activos/incidentes/${id}`,
-    },
     detail: (activoId: string) => `/activos/catalogo/${activoId}`,
     editar: (activoId: string) =>
       `/activos/registro-activo/${activoId}/editar`,
@@ -110,6 +106,12 @@ export const routes = {
     usuarios: "/seguridad/usuarios",
     roles: "/seguridad/roles",
     menus: "/seguridad/menus",
+  },
+
+  flowable: {
+    root: "/flowable",
+    definiciones: "/flowable/definiciones",
+    configurar: (definitionId: string) => `/flowable/configuracion/${definitionId}`,
   },
 
   cuestionarios: {

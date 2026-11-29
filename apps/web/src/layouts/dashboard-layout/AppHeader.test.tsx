@@ -1,17 +1,20 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ApiError } from "@/shared/api/errors"
 
 import { AppHeader } from "./AppHeader"
+
+afterEach(cleanup)
 
 vi.mock("./AppBreadcrumb", () => ({
   AppBreadcrumb: () => <div data-testid="breadcrumb" />,
 }))
 
 vi.mock("./CommandPalette", () => ({
-  CommandPalette: () => null,
+  CommandPalette: ({ open }: { open?: boolean }) =>
+    open ? <div data-testid="command-palette-open" /> : null,
 }))
 
 vi.mock("@/shared/components/ui/sidebar", () => ({
@@ -94,5 +97,25 @@ describe("AppHeader", () => {
     await waitFor(() => {
       expect(screen.getByText("Servidor no disponible")).toBeInTheDocument()
     })
+  })
+
+  it("expone disparadores de búsqueda global y abre CommandPalette al hacer clic", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppHeader />
+      </QueryClientProvider>,
+    )
+
+    const triggers = screen.getAllByRole("button", {
+      name: "Abrir paleta de comandos",
+    })
+    expect(triggers.length).toBeGreaterThanOrEqual(2)
+
+    fireEvent.click(triggers[0]!)
+    expect(screen.getByTestId("command-palette-open")).toBeInTheDocument()
   })
 })

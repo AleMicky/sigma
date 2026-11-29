@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Slf4j
@@ -85,7 +86,8 @@ public class DisponibilidadActivoExcelService {
             Row metaRow = sheet.createRow(rowIndex++);
             metaRow.setHeightInPoints(16);
             Cell metaCell = metaRow.createCell(0);
-            metaCell.setCellValue(String.format("Total Activos: %d | Disponibles: %d (%.1f%%) | En Mantenimiento: %d | Fuera de Servicio: %d | De Baja: %d",
+            metaCell.setCellValue(String.format(Locale.ROOT,
+                    "Total Activos: %d | Disponibles: %d (%.1f%%) | En Mantenimiento: %d | Fuera de Servicio: %d | De Baja: %d",
                     total, conteo.disponibles(), tasaDisponibilidad, mantenimiento, fueraServicio, deBaja));
             metaCell.setCellStyle(metaStyle);
             sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 10));

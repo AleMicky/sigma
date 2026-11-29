@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { useIsFetching, useQueryClient } from "@tanstack/react-query"
 import {
   AlertTriangle,
-  Building2,
   Loader2,
   Maximize2,
   Minimize2,
@@ -10,15 +9,33 @@ import {
   WifiOff,
 } from "lucide-react"
 
-import { appConfig } from "@/app/config"
 import { parseApiError } from "@/shared/api/errors"
 import { RefreshButton } from "@/shared/components/refresh-button"
 import { ThemeToggle } from "@/shared/components/theme-toggle"
 import { Button } from "@/shared/components/ui/button"
 import { SidebarTrigger } from "@/shared/components/ui/sidebar"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip"
 
 import { AppBreadcrumb } from "./AppBreadcrumb"
 import { CommandPalette } from "./CommandPalette"
+
+function isAppleDevice(): boolean {
+  if (typeof navigator === "undefined") return false
+  const platform =
+    (
+      navigator as Navigator & {
+        userAgentData?: { platform?: string }
+      }
+    ).userAgentData?.platform ??
+    navigator.platform ??
+    ""
+
+  return /mac|iphone|ipad|ipod/i.test(platform)
+}
 
 export function AppHeader() {
   const queryClient = useQueryClient()
@@ -30,18 +47,10 @@ export function AppHeader() {
   )
   const [hasServerError, setHasServerError] = useState(false)
   const [isManualRefreshing, setIsManualRefreshing] = useState(false)
-  const [shortcutLabel] = useState(() => {
-    const platform =
-      (
-        navigator as Navigator & {
-          userAgentData?: { platform?: string }
-        }
-      ).userAgentData?.platform ??
-      navigator.platform ??
-      ""
+  const [isMac] = useState(isAppleDevice)
 
-    return /mac|iphone|ipad|ipod/i.test(platform) ? "⌘ K" : "Ctrl K"
-  })
+  const commandShortcut = isMac ? "⌘K" : "Ctrl+K"
+  const sidebarShortcut = isMac ? "⌘B" : "Ctrl+B"
 
   // Escuchar atajo global ⌘K o Ctrl+K
   useEffect(() => {
@@ -73,8 +82,7 @@ export function AppHeader() {
     }
   }, [])
 
-  // `navigator.onLine` no detecta caídas de la API: derivamos el estado también
-  // de los errores de React Query (sin conexión o errores 5xx).
+  // Derivar estado de disponibilidad del servidor desde errores 5xx / de red en React Query
   useEffect(() => {
     const queryCache = queryClient.getQueryCache()
     let active = true
@@ -95,8 +103,6 @@ export function AppHeader() {
       setHasServerError(unavailable)
     }
 
-    // Diferir al microtask para evitar actualizar AppHeader mientras otro
-    // componente está en fase de render (p. ej. al montar un useQuery nuevo).
     function scheduleSync() {
       if (scheduled || !active) return
       scheduled = true
@@ -123,7 +129,7 @@ export function AppHeader() {
     }
   }, [queryClient])
 
-  // Sincronizar el estado con el API de pantalla completa (también si se sale con Esc/F11)
+  // Sincronizar estado de pantalla completa
   useEffect(() => {
     function handleFullscreenChange() {
       setIsFullscreen(Boolean(document.fullscreenElement))
@@ -155,57 +161,72 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="relative flex h-11 sm:h-12 shrink-0 items-center justify-between gap-2.5 border-b border-border/60 bg-background/95 px-3 sm:px-4 backdrop-blur-md z-10">
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          <SidebarTrigger className="-ml-1 size-7.5 text-muted-foreground hover:text-foreground hover:bg-accent/80 rounded-md transition-colors shrink-0" />
-          <div className="h-3.5 w-px bg-border/60 shrink-0" />
+      <header className="relative z-10 flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/75 bg-card px-3 sm:px-4">
+        {/* Bloque izquierdo: Trigger del sidebar + Migas de pan */}
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          <SidebarTrigger
+            title={`Alternar menú lateral (${sidebarShortcut})`}
+            className="-ml-1 size-7.5 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          />
+          <div className="h-3.5 w-px shrink-0 bg-border/80" />
           <AppBreadcrumb />
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Sincronización manual (no ruido de refetches en segundo plano) */}
+
+        {/* Bloque derecho: Alertas por excepción + Buscador limpio + Utilidades */}
+        <div className="flex shrink-0 items-center gap-1">
           {isManualRefreshing && (
             <div
               role="status"
               aria-live="polite"
-              className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-primary/10 text-[11px] font-semibold text-primary ring-1 ring-primary/20"
+              className="mr-1 hidden h-7.5 items-center gap-1.5 rounded-md bg-primary/10 px-2.5 text-xs font-semibold text-primary ring-1 ring-primary/20 md:inline-flex"
             >
-              <Loader2 className="size-3 animate-spin text-primary" />
+              <Loader2 className="size-3.5 animate-spin text-primary" />
               <span>Sincronizando…</span>
             </div>
           )}
 
-          {/* Sin conexión de red */}
           {!isBrowserOnline && (
             <div
               role="status"
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive"
+              className="mr-1 inline-flex h-7.5 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 text-xs font-semibold text-destructive"
             >
-              <WifiOff className="size-3" />
+              <WifiOff className="size-3.5" />
               <span>Sin conexión</span>
             </div>
           )}
 
-          {/* API inalcanzable aunque haya red */}
           {serverUnavailable && (
             <div
               role="status"
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive"
+              className="mr-1 inline-flex h-7.5 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 text-xs font-semibold text-destructive"
             >
-              <AlertTriangle className="size-3" />
+              <AlertTriangle className="size-3.5" />
               <span>Servidor no disponible</span>
             </div>
           )}
 
-          <RefreshButton
-            variant="ghost"
-            size="sm"
-            tooltip="Sincronizar datos"
-            isRefreshing={isFetching}
-            onRefresh={handleRefresh}
-            className="size-7.5 p-0 text-muted-foreground hover:text-foreground hover:bg-accent/80 rounded-md transition-colors"
-          />
+          {/* Buscador global: botón en móvil/tablet + disparador compacto sin truncado en escritorio */}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label="Abrir paleta de comandos"
+                  className="size-7.5 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
+                />
+              }
+            >
+              <Search className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              Buscar ({commandShortcut})
+            </TooltipContent>
+          </Tooltip>
 
           <Button
             type="button"
@@ -213,57 +234,61 @@ export function AppHeader() {
             size="sm"
             onClick={() => setCommandOpen(true)}
             aria-label="Abrir paleta de comandos"
-            className="hidden lg:inline-flex h-7.5 gap-1.5 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="hidden h-7.5 w-40 items-center justify-between gap-2 rounded-md border-border/80 bg-muted/40 px-2.5 text-xs font-normal text-muted-foreground shadow-none transition-colors hover:border-border hover:bg-muted/75 hover:text-foreground lg:inline-flex"
           >
-            <Search className="size-3.5" />
-            <span>Buscar</span>
-            <kbd className="ml-0.5 rounded border border-border/60 bg-muted/60 px-1 font-sans text-[10px] leading-4">
-              {shortcutLabel}
+            <span className="flex items-center gap-1.5">
+              <Search className="size-3.5 shrink-0 text-muted-foreground/80" />
+              <span>Buscar…</span>
+            </span>
+            <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-muted-foreground">
+              {commandShortcut}
             </kbd>
           </Button>
 
-          <Button
+          <div className="mx-1 hidden h-3.5 w-px shrink-0 bg-border/80 sm:block" />
+
+          <RefreshButton
             variant="ghost"
-            size="icon"
-            onClick={toggleFullscreen}
-            aria-label={
-              isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"
-            }
-            className="hidden sm:inline-flex size-7.5 text-muted-foreground hover:text-foreground hover:bg-accent/80 rounded-md transition-colors"
-            title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="size-3.5" />
-            ) : (
-              <Maximize2 className="size-3.5" />
-            )}
-          </Button>
+            size="icon-sm"
+            tooltip="Sincronizar datos"
+            isRefreshing={isFetching}
+            onRefresh={handleRefresh}
+            iconClassName="size-3.5"
+            className="size-7.5 rounded-md p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          />
 
-          <ThemeToggle />
-
-          <div className="h-3.5 w-px bg-border/60 shrink-0 mx-0.5 hidden sm:block" />
-
-          <div className="hidden xl:inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-md border border-border/60 bg-muted/20 text-muted-foreground">
-            <Building2 className="size-3.5 text-primary shrink-0" />
-            <span className="tracking-tight text-foreground">
-              {appConfig.companyName}
-            </span>
-          </div>
-
-          {isBrowserOnline && !hasServerError && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={toggleFullscreen}
+                  aria-label={
+                    isFullscreen
+                      ? "Salir de pantalla completa"
+                      : "Pantalla completa"
+                  }
+                  className="hidden size-7.5 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:inline-flex"
+                />
+              }
             >
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              <span>En línea</span>
-            </div>
-          )}
+              {isFullscreen ? (
+                <Minimize2 className="size-3.5" />
+              ) : (
+                <Maximize2 className="size-3.5" />
+              )}
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            </TooltipContent>
+          </Tooltip>
+
+          <ThemeToggle className="size-7.5 rounded-md [&_svg]:size-3.5" />
         </div>
       </header>
 
-      {/* Modal de Paleta de Comandos */}
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </>
   )

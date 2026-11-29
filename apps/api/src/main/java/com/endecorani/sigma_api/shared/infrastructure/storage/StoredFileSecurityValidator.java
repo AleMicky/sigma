@@ -25,8 +25,7 @@ public final class StoredFileSecurityValidator {
             "solicitud_vehicular_adjuntos",
             "orden_trabajo_evidencias",
             "orden_trabajo_adjuntos",
-            "solicitud_mantenimiento_adjuntos",
-            "incidente_evidencias"
+            "solicitud_mantenimiento_adjuntos"
     );
 
     private static final Map<String, MediaType> SAFE_MEDIA_TYPE_BY_EXTENSION = Map.ofEntries(

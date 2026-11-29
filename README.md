@@ -53,7 +53,6 @@ sigma/
 │   │   ├── src/main/java/com/endecorani/sigma_api/
 │   │   │   ├── modules/              Módulos de negocio (package-by-feature)
 │   │   │   │   ├── activos/          Activos, tipos, categorías, componentes, accesorios, documentos, disponibilidad
-│   │   │   │   ├── incidentes/       Incidentes de activos, involucrados y evidencias
 │   │   │   │   ├── mantenimientos/   Solicitudes, planes, programaciones, órdenes de trabajo, checklists, controles
 │   │   │   │   ├── gestionvehicular/ Flotas, conductores, solicitudes, asignaciones, viajes, salidas, portería, combustible, reportes
 │   │   │   │   ├── inventarios/      Insumos, tipos, categorías y atributos dinámicos
@@ -123,6 +122,17 @@ pnpm --filter web build     # build de producción
 pnpm --filter web lint      # ESLint
 ```
 
+#### Convenciones de frontend
+
+La fuente de verdad es `.agents/skills/sigma-frontend-web/SKILL.md`. Regla obligatoria de organización:
+
+- **Un `export function ...Page` por archivo** en `modules/<feature>/pages/`; cada ruta importa directamente esa página (no se concentran varias páginas en un mismo archivo).
+- Tablas, barras de filtros, tarjetas, diálogos y ítems de lista van en `components/<Nombre>.tsx`; helpers, constantes y tipos puros en `lib/*.ts` o `*.utils.ts`.
+- La página queda delgada: compone componentes, resuelve navegación y mantiene el estado de pantalla; reutiliza primero `@/shared/components` antes de crear nuevos componentes.
+- Los modales con formularios usan `DialogBody` (scroll interno, cabecera y pie fijos), altura máxima `94dvh` y ancho responsive; los grids de campos pasan a una columna en móvil para que nada se corte o se superponga.
+
+Ejemplo aplicado en Flowable: `DefinicionesFlowablePage.tsx`, `InstanciasFlowablePage.tsx`, `TareasFlowablePage.tsx`, `RegistroFlowablePage.tsx` y `DefinitionConfigPage.tsx`.
+
 ### App móvil
 
 Requiere Flutter con Dart >= 3.12 y un servidor API accesible (configurable en la pantalla `/settings/api`):
@@ -140,7 +150,6 @@ flutter run
 | Módulo | Descripción | Recursos / Endpoints base |
 | :--- | :--- | :--- |
 | `activos` | Activos, tipos de activo, categorías, componentes, accesorios, atributos, asignaciones, estados operativos y documentos | `/api/v1/activos`, `/api/v1/tipos-activo`, `/api/v1/categorias`, `/api/v1/componentes`, `/api/v1/accesorios`, `/api/v1/activo-documentos` |
-| `incidentes` | Incidentes sobre activos, involucrados y evidencias | `/api/v1/incidentes`, `/api/v1/incidentes/{id}/evidencias`, `/api/v1/incidentes/{id}/involucrados` |
 | `mantenimientos` | Solicitudes, planes, programaciones preventivas, órdenes de trabajo, actividades, checklists y controles de activos | `/api/v1/solicitudes-mantenimiento`, `/api/v1/ordenes-trabajo`, `/api/v1/planes-mantenimiento`, `/api/v1/controles-activos` |
 | `gestionvehicular` | Flotas, conductores, solicitudes, asignaciones, viajes, salidas, portería, bitácoras, combustible, dashboard y reportes PDF/Excel | `/api/v1/flotas-vehiculares`, `/api/v1/solicitudes-vehiculares`, `/api/v1/salidas-vehiculares`, `/api/v1/porteria`, `/api/v1/controles-activos-vehiculares` |
 | `inventarios` | Insumos, categorías, tipos de insumo y atributos dinámicos | `/api/v1/insumos`, `/api/v1/tipos-insumo`, `/api/v1/categorias-insumo` |
@@ -156,7 +165,6 @@ flutter run
   * `solicitudMantenimientoProcess.bpmn20.xml` — Flujo de solicitudes de mantenimiento.
   * `procesoGestionViajesMovilidad.bpmn20.xml` — Flujo de solicitudes y viajes vehiculares.
   * `procesoSalidaVehicular.bpmn20.xml` — Flujo de salidas vehiculares.
-  * `procesoIncidentesActivos.bpmn20.xml` — Flujo de atención de incidentes de activos.
 * **Reportes y exportación**:
   * **JasperReports 7** (PDF) para actas de control de activos, solicitudes, órdenes de trabajo y gestión vehicular.
   * **Apache POI** (Excel) y **ZXing** (códigos de barras / QR).
@@ -173,7 +181,6 @@ flutter run
 PostgreSQL 16 con **9 schemas** gestionados mediante **166 archivos de migración Flyway** (`V*.sql`, versiones `V1`–`V179` con 14 huecos; `ddl-auto=validate`). Detalle en [docs/database/schema.md](docs/database/schema.md):
 
 * `activos` — activos, tipos, categorías, componentes, accesorios, atributos, asignaciones y documentos
-* `incidentes` — incidentes de activos, involucrados y evidencias
 * `mantenimientos` — solicitudes, planes, programaciones, órdenes de trabajo, checklists y controles
 * `gestion_vehicular` — flotas, conductores, solicitudes, asignaciones, viajes, salidas, portería, bitácoras y combustible
 * `inventarios` — insumos, categorías, tipos y atributos

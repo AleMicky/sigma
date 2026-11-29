@@ -93,12 +93,13 @@ describe("guard del dashboard (REQ-SEG-101 / REQ-SEG-104 / REQ-SEG-109)", () => 
     expect(thrown.options).toMatchObject({ to: "/login" })
   })
 
-  it("redirige y limpia una sesión expirada al hidratar", async () => {
+  it("redirige y limpia una sesión expirada sin refresh token al hidratar", async () => {
     signIn()
     act(() =>
       useAuthStore.setState({
         expiresAt: Date.now() - 1000,
         accessToken: jwtForTests(-10),
+        refreshToken: null,
       }),
     )
 

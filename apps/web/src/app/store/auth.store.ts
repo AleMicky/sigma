@@ -109,7 +109,9 @@ function hasUsableTokens(state: PersistedAuthState): boolean {
   return Boolean(
     state.user &&
       state.accessToken &&
-      (state.expiresAt === null || state.expiresAt > Date.now()),
+      (state.expiresAt === null ||
+        state.expiresAt > Date.now() ||
+        state.refreshToken),
   )
 }
 

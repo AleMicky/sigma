@@ -128,7 +128,7 @@ public class WorkflowEntitySupport {
      * Ejecuta una acción sobre la tarea activa del proceso BPMN, preparando variables y completando la tarea.
      *
      * @param processInstanceId      ID de la instancia del proceso Flowable.
-     * @param entidadConArticulo     Nombre legible de la entidad con artículo (ej: "El incidente", "La salida vehicular").
+     * @param entidadConArticulo     Nombre legible de la entidad con artículo (ej: "La salida vehicular").
      * @param accionId               Identificador o valor de la acción a ejecutar.
      * @param variablesEntrada       Mapa de variables iniciales provistas en el request.
      * @param variableCustomizer     Consumidor opcional para inyectar variables de negocio específicas del dominio.
