@@ -1,11 +1,15 @@
-import { formatSegment } from "./breadcrumb.utils"
+import type { LucideIcon } from "lucide-react"
+
 import type { NavNode, NavSection } from "@/shared/types/nav.types"
+
+import { formatSegment } from "./breadcrumb.utils"
 
 export interface NavTabItem {
   id: string
   pathname: string
   title: string
   color?: string | null
+  pinned?: boolean
 }
 
 export const STORAGE_KEY = "sigma_recent_nav_tabs"
@@ -49,9 +53,11 @@ export const PATH_TITLES: Record<string, string> = {
   "/mantenimientos/tipos-mantenimiento": "Tipos de Mantenimiento",
   "/mantenimientos/prioridades": "Prioridades",
   "/mantenimientos/controles-activos": "Controles de Activos",
-  "/mantenimientos/programaciones-mantenimiento": "Programaciones de Mantenimiento",
+  "/mantenimientos/programaciones-mantenimiento":
+    "Programaciones de Mantenimiento",
   "/gestion-vehicular": "Gestión Vehicular",
   "/gestion-vehicular/dashboard-gestion-vehicular": "Dashboard Vehicular",
+  "/gestion-vehicular/vehiculos": "Vehículos",
   "/gestion-vehicular/solicitudes": "Solicitudes de Vehículos",
   "/gestion-vehicular/asignaciones": "Asignación Vehicular",
   "/gestion-vehicular/salidas": "Salidas Vehiculares",
@@ -62,10 +68,13 @@ export const PATH_TITLES: Record<string, string> = {
   "/gestion-vehicular/configuraciones/flotas": "Flotas Vehiculares",
   "/gestion-vehicular/configuraciones/tipos-solicitud": "Tipos de Solicitud",
   "/gestion-vehicular/reportes/bitacora": "Bitácora Vehicular",
+  "/gestion-vehicular/reportes/porteria": "Reporte de Portería",
   "/gestion-vehicular/reportes/consumo-combustible": "Consumo de Combustible",
   "/gestion-vehicular/reportes/historial-viajes": "Historial de Viajes",
-  "/gestion-vehicular/reportes/salidas-vehiculares": "Reporte de Salidas Vehiculares",
-  "/gestion-vehicular/reportes/solicitudes-vehiculares": "Reporte de Solicitudes Vehiculares",
+  "/gestion-vehicular/reportes/salidas-vehiculares":
+    "Reporte de Salidas Vehiculares",
+  "/gestion-vehicular/reportes/solicitudes-vehiculares":
+    "Reporte de Solicitudes Vehiculares",
   "/gestion-vehicular/controles-activos/nuevo": "Control de Activo Vehicular",
   "/organizacion": "Organización",
   "/organizacion/empleados": "Empleados",
@@ -89,11 +98,16 @@ export const PATH_TITLES: Record<string, string> = {
   "/cuestionarios": "Parametrización",
   "/cuestionarios/mis-pendientes": "Mis Evaluaciones",
   "/cuestionarios/resultados": "Resultados y Reportes",
+  "/flowable": "Procesos BPMN",
+  "/flowable/definiciones": "Definiciones BPMN",
+  "/flowable/instancias": "Instancias de Proceso",
+  "/flowable/tareas": "Tareas de Workflow",
+  "/flowable/registro": "Registro de Workflows",
   "/perfil": "Mi Perfil",
 }
 
 export function findNavNode(
-  nodes: (NavSection | NavNode)[],
+  nodes: readonly (NavSection | NavNode)[],
   targetPath: string,
   parentColor?: string | null,
 ): { title: string; color?: string | null } | null {
@@ -110,11 +124,34 @@ export function findNavNode(
   return null
 }
 
+export function findNavNodeIcon(
+  nodes: readonly (NavSection | NavNode)[] | undefined,
+  targetPath: string,
+): LucideIcon | null {
+  if (!nodes || nodes.length === 0) return null
+  for (const node of nodes) {
+    if (
+      node.to &&
+      node.to.toLowerCase() === targetPath.toLowerCase() &&
+      node.icon
+    ) {
+      return node.icon
+    }
+    if (node.children && node.children.length > 0) {
+      const found = findNavNodeIcon(node.children, targetPath)
+      if (found) return found
+    }
+  }
+  return null
+}
+
 export function resolveTabInfo(
   pathname: string,
-  navItems?: NavSection[],
+  navItems?: readonly NavSection[] | NavSection[],
 ): { title: string; color?: string | null } {
-  if (!pathname || pathname === "/") return { title: "Inicio", color: "#3B82F6" }
+  if (!pathname || pathname === "/") {
+    return { title: "Inicio", color: "#3B82F6" }
+  }
 
   if (navItems && navItems.length > 0) {
     const found = findNavNode(navItems, pathname)
@@ -130,13 +167,16 @@ export function resolveTabInfo(
   return { title: formatSegment(lastSegment), color: null }
 }
 
-export function resolveTabTitle(pathname: string, navItems?: NavSection[]): string {
+export function resolveTabTitle(
+  pathname: string,
+  navItems?: readonly NavSection[] | NavSection[],
+): string {
   return resolveTabInfo(pathname, navItems).title
 }
 
 /**
  * Detecta si una ruta corresponde a un formulario, edición, creación o vista transitoria.
- * Al salir de estas vistas, la pestaña se retira del historial para evitar confusiones.
+ * Estas vistas no crean pestañas nuevas, pero mantienen visible la barra resaltando su pestaña padre.
  */
 export function isFormOrTransientPath(pathname: string): boolean {
   if (!pathname || pathname === "/") return false
@@ -144,10 +184,6 @@ export function isFormOrTransientPath(pathname: string): boolean {
   const cleanPath = pathname.toLowerCase().trim()
   const segments = cleanPath.split("/").filter(Boolean)
 
-  // La configuración de Flowable es una vista de edición: se abre desde el
-  // listado de definiciones y no debe quedarse en el historial de pestañas.
-  // El id de definición no siempre es UUID/numérico, por eso se excluye la ruta
-  // completa y no se depende solo de la detección genérica de identificadores.
   if (cleanPath.startsWith("/flowable/configuracion/")) return true
 
   const formKeywords = [
@@ -161,15 +197,11 @@ export function isFormOrTransientPath(pathname: string): boolean {
     "modificar",
     "form",
     "formulario",
-    // "registro" NO es palabra de formulario: /activos/registro-activo es el
-    // listado y debe permanecer en el historial de pestañas. La alta/edición
-    // ya se detectan por "nuevo" / "editar" (REQ-BIZ-024).
     "wizard",
     "asistente",
     "constructor",
   ]
 
-  // Verifica si algún segmento coincide con una palabra clave de formulario
   const hasFormKeyword = segments.some((segment) =>
     formKeywords.some(
       (keyword) =>
@@ -181,11 +213,12 @@ export function isFormOrTransientPath(pathname: string): boolean {
 
   if (hasFormKeyword) return true
 
-  // Si termina en un identificador numérico o UUID en subrutas de acción
   const lastSegment = segments[segments.length - 1]
   const isIdSegment =
     /^[0-9]+$/.test(lastSegment) ||
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lastSegment)
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      lastSegment,
+    )
 
   if (isIdSegment && segments.length > 2) {
     return true
@@ -194,11 +227,42 @@ export function isFormOrTransientPath(pathname: string): boolean {
   return false
 }
 
+/**
+ * Resuelve qué pestaña abierta debe mostrarse activa para la ruta actual
+ * (coincidencia exacta o el ancestro abierto más específico en rutas de formulario/detalle).
+ */
+export function resolveActiveTabPath(
+  tabs: readonly NavTabItem[],
+  pathname: string,
+): string {
+  const exact = tabs.find((tab) => tab.pathname === pathname)
+  if (exact) return exact.pathname
+
+  const normalized = pathname.replace(/\/+$/, "") || "/"
+  let bestMatch = ""
+
+  for (const tab of tabs) {
+    if (tab.pathname === "/") continue
+    if (
+      normalized.startsWith(`${tab.pathname}/`) &&
+      tab.pathname.length > bestMatch.length
+    ) {
+      bestMatch = tab.pathname
+    }
+  }
+
+  return bestMatch
+}
+
 export const DEFAULT_HOME_TAB: NavTabItem = {
   id: "/",
   pathname: "/",
   title: "Inicio",
   color: "#3B82F6",
+}
+
+export function isProtectedTab(tab: NavTabItem): boolean {
+  return tab.pathname === "/" || Boolean(tab.pinned)
 }
 
 export function loadInitialTabs(userId?: string | null): NavTabItem[] {
@@ -209,9 +273,10 @@ export function loadInitialTabs(userId?: string | null): NavTabItem[] {
       if (stored) {
         const parsed = JSON.parse(stored) as NavTabItem[]
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Filtrar cualquier ruta de formulario previa guardada y actualizar títulos/colores
           const filtered = parsed
-            .filter((t) => t.pathname === "/" || !isFormOrTransientPath(t.pathname))
+            .filter(
+              (t) => t.pathname === "/" || !isFormOrTransientPath(t.pathname),
+            )
             .map((t) => {
               const info = resolveTabInfo(t.pathname)
               return {
@@ -248,9 +313,17 @@ export function trimTabsToLimit(tabs: readonly NavTabItem[]): NavTabItem[] {
   if (tabs.length <= MAX_TABS) {
     return [...tabs]
   }
-  const first = tabs.find((t) => t.pathname === "/")
-  const rest = tabs.filter((t) => t.pathname !== "/").slice(-MAX_TABS + 1)
-  return first ? [first, ...rest] : rest
+  const protectedTabs = tabs.filter((t) => isProtectedTab(t))
+  const unpinnedSlots = Math.max(0, MAX_TABS - protectedTabs.length)
+  const recentUnpinned = tabs
+    .filter((t) => !isProtectedTab(t))
+    .slice(-unpinnedSlots)
+
+  // Conservar el orden relativo original
+  const keepIds = new Set(
+    [...protectedTabs, ...recentUnpinned].map((t) => t.id),
+  )
+  return tabs.filter((t) => keepIds.has(t.id))
 }
 
 export function syncTabsOnPathChange(
@@ -262,7 +335,9 @@ export function syncTabsOnPathChange(
     return [...tabs]
   }
 
-  const baseCleanTabs = tabs.filter((tab) => !isFormOrTransientPath(tab.pathname))
+  const baseCleanTabs = tabs.filter(
+    (tab) => !isFormOrTransientPath(tab.pathname),
+  )
 
   if (isFormOrTransientPath(pathname)) {
     return baseCleanTabs.length > 0 ? baseCleanTabs : [DEFAULT_HOME_TAB]
@@ -273,7 +348,7 @@ export function syncTabsOnPathChange(
     return baseCleanTabs
   }
 
-  const { title, color } = resolveTabInfo(pathname, navItems as NavSection[] | undefined)
+  const { title, color } = resolveTabInfo(pathname, navItems)
   const newTab: NavTabItem = {
     id: pathname,
     pathname,
@@ -289,18 +364,56 @@ export function computeOtherTabs(
   pathname: string,
   navItems?: readonly NavSection[] | NavSection[],
 ): NavTabItem[] {
-  const currentInfo = resolveTabInfo(pathname, navItems as NavSection[] | undefined)
-  const currentTab = tabs.find((t) => t.pathname === pathname) ?? {
-    id: pathname,
-    pathname,
-    title: currentInfo.title,
-    color: currentInfo.color,
-  }
-  const homeTab = tabs.find((t) => t.pathname === "/") ?? DEFAULT_HOME_TAB
+  const activePath = resolveActiveTabPath(tabs, pathname) || pathname
+  const currentInfo = resolveTabInfo(activePath, navItems)
+  const hasActiveInList = tabs.some((t) => t.pathname === activePath)
 
-  return homeTab.pathname !== currentTab.pathname
-    ? [homeTab, currentTab]
-    : [currentTab]
+  const kept = tabs.filter(
+    (t) => isProtectedTab(t) || t.pathname === activePath,
+  )
+
+  if (!kept.some((t) => t.pathname === "/")) {
+    kept.unshift(DEFAULT_HOME_TAB)
+  }
+
+  if (!hasActiveInList && !isFormOrTransientPath(activePath)) {
+    kept.push({
+      id: activePath,
+      pathname: activePath,
+      title: currentInfo.title,
+      color: currentInfo.color,
+    })
+  }
+
+  return kept
+}
+
+export function computeTabsClosingRight(
+  tabs: readonly NavTabItem[],
+  referencePath: string,
+): NavTabItem[] {
+  const refIndex = tabs.findIndex((t) => t.pathname === referencePath)
+  if (refIndex === -1) return [...tabs]
+
+  return tabs.filter((tab, idx) => idx <= refIndex || isProtectedTab(tab))
+}
+
+export function toggleTabPinned(
+  tabs: readonly NavTabItem[],
+  tabId: string,
+): NavTabItem[] {
+  const updated = tabs.map((tab) =>
+    tab.id === tabId && tab.pathname !== "/"
+      ? { ...tab, pinned: !tab.pinned }
+      : tab,
+  )
+
+  // Reordenar suavemente: Inicio primero, luego fijadas, luego el resto
+  const home = updated.filter((t) => t.pathname === "/")
+  const pinned = updated.filter((t) => t.pathname !== "/" && t.pinned)
+  const normal = updated.filter((t) => t.pathname !== "/" && !t.pinned)
+
+  return [...home, ...pinned, ...normal]
 }
 
 export function getNextTabPathAfterClose(
@@ -312,4 +425,3 @@ export function getNextTabPathAfterClose(
   const nextTab = newTabs[Math.max(0, closingIndex - 1)] ?? newTabs[0]
   return nextTab?.pathname ?? null
 }
-

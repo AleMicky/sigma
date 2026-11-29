@@ -7,14 +7,18 @@ import {
   MAX_TABS,
   STORAGE_KEY,
   computeOtherTabs,
+  computeTabsClosingRight,
   findNavNode,
+  findNavNodeIcon,
   getNextTabPathAfterClose,
   getStorageKey,
   isFormOrTransientPath,
   loadInitialTabs,
+  resolveActiveTabPath,
   resolveTabInfo,
   saveTabsToStorage,
   syncTabsOnPathChange,
+  toggleTabPinned,
   trimTabsToLimit,
 } from "./navigation-tabs.utils"
 
@@ -277,5 +281,83 @@ describe("getNextTabPathAfterClose", () => {
     expect(
       getNextTabPathAfterClose(tabs, [tabs[0], tabs[1]], tabs[2].id),
     ).toBe("/activos")
+  })
+})
+
+describe("pestañas fijadas, ancestro activo e iconos dinámicos", () => {
+  it("resuelve la pestaña padre activa cuando se visita un formulario hijo", () => {
+    const tabs = [
+      DEFAULT_HOME_TAB,
+      {
+        id: "/activos/registro-activo",
+        pathname: "/activos/registro-activo",
+        title: "Registro de Activos",
+      },
+    ]
+
+    expect(resolveActiveTabPath(tabs, "/activos/registro-activo/nuevo")).toBe(
+      "/activos/registro-activo",
+    )
+    expect(resolveActiveTabPath(tabs, "/activos/registro-activo")).toBe(
+      "/activos/registro-activo",
+    )
+  })
+
+  it("fija pestañas, las protege de trimTabsToLimit y de computeTabsClosingRight", () => {
+    const baseTabs = [
+      DEFAULT_HOME_TAB,
+      { id: "/a", pathname: "/a", title: "A" },
+      { id: "/b", pathname: "/b", title: "B" },
+      { id: "/c", pathname: "/c", title: "C" },
+    ]
+
+    const withPin = toggleTabPinned(baseTabs, "/c")
+    expect(withPin.map((t) => t.pathname)).toEqual(["/", "/c", "/a", "/b"])
+    expect(withPin[1]?.pinned).toBe(true)
+
+    const closedRightFromHome = computeTabsClosingRight(
+      [
+        DEFAULT_HOME_TAB,
+        { id: "/a", pathname: "/a", title: "A" },
+        { id: "/c", pathname: "/c", title: "C", pinned: true },
+      ],
+      "/",
+    )
+    expect(closedRightFromHome.map((t) => t.pathname)).toEqual(["/", "/c"])
+
+    const manyTabs = [
+      DEFAULT_HOME_TAB,
+      { id: "/fija", pathname: "/fija", title: "Fija", pinned: true },
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        id: `/x${idx}`,
+        pathname: `/x${idx}`,
+        title: `X${idx}`,
+      })),
+    ]
+    const trimmed = trimTabsToLimit(manyTabs)
+    expect(trimmed).toHaveLength(MAX_TABS)
+    expect(trimmed.some((t) => t.pathname === "/fija")).toBe(true)
+  })
+
+  it("extrae el icono dinámico configurado en el árbol del menú", () => {
+    const FakeIcon = (() => null) as unknown as NavSection["icon"]
+    const menuWithIcon: NavSection[] = [
+      {
+        id: "1",
+        title: "Flowable",
+        children: [
+          {
+            id: "1-1",
+            title: "Definiciones",
+            to: "/flowable/definiciones",
+            icon: FakeIcon,
+          },
+        ],
+      },
+    ]
+
+    expect(findNavNodeIcon(menuWithIcon, "/flowable/definiciones")).toBe(
+      FakeIcon,
+    )
   })
 })
