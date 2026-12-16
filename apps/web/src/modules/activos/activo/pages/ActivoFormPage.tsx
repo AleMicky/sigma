@@ -51,10 +51,12 @@ import type { ActivoFormApi } from "../lib/activo-form.types"
 import {
   buildActivoPayload,
   buildReplaceAtributosPayload,
+  collectActivoFormValidationIssues,
   mapAtributoValidationErrors,
   resolveActivoSaveTarget,
   validateAtributoField,
   validateAtributos,
+  type ActivoFormValidationIssue,
 } from "../lib/activo-form.utils"
 import {
   includeCurrentEstadoOption,
@@ -223,6 +225,37 @@ export function ActivoFormPage({
     [estadosOperativosQuery.data?.content],
   )
 
+  function notifyValidationIssues(issues: ActivoFormValidationIssue[]) {
+    if (issues.length === 0) return
+
+    toast.error(
+      issues.length === 1
+        ? "Revisa el campo pendiente antes de guardar"
+        : `Faltan ${issues.length} campos por completar o corregir`,
+      {
+        description: (
+          <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs">
+            {issues.map((issue) => (
+              <li key={issue.elementId}>
+                <span className="font-medium">{issue.label}:</span>{" "}
+                {issue.message}
+              </li>
+            ))}
+          </ul>
+        ),
+        duration: 6000,
+      },
+    )
+
+    const firstEl = document.getElementById(issues[0].elementId)
+    if (firstEl) {
+      firstEl.scrollIntoView({ behavior: "smooth", block: "center" })
+      if ("focus" in firstEl && typeof firstEl.focus === "function") {
+        firstEl.focus({ preventScroll: true })
+      }
+    }
+  }
+
   const form = useForm({
     defaultValues: {
       ...defaultActivoValues,
@@ -232,7 +265,7 @@ export function ActivoFormPage({
       onBlur: activoSchema,
       onSubmit: activoSchema,
     },
-    onSubmitInvalid: () => {
+    onSubmitInvalid: ({ value }) => {
       const {
         atributos,
         tiposDatoById: currentTiposDatoById,
@@ -244,6 +277,13 @@ export function ActivoFormPage({
         currentTiposDatoById,
       )
       setAtributoErrors(nextAtributoErrors)
+      notifyValidationIssues(
+        collectActivoFormValidationIssues({
+          value,
+          atributos,
+          atributoErrors: nextAtributoErrors,
+        }),
+      )
     },
     onSubmit: async ({ value }) => {
       if (!canManage) return
@@ -267,6 +307,13 @@ export function ActivoFormPage({
       setAtributoErrors(nextAtributoErrors)
       if (Object.keys(nextAtributoErrors).length > 0) {
         setFormError("Revisa los errores en los atributos técnicos del activo.")
+        notifyValidationIssues(
+          collectActivoFormValidationIssues({
+            value,
+            atributos,
+            atributoErrors: nextAtributoErrors,
+          }),
+        )
         return
       }
 

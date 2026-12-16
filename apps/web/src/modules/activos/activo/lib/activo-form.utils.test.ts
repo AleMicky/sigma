@@ -10,6 +10,7 @@ import type { ActivoDto } from "../schemas/activo.schema"
 import {
   buildActivoPayload,
   buildReplaceAtributosPayload,
+  collectActivoFormValidationIssues,
   formatAtributoValor,
   formatLocalDateLong,
   mapAtributoValidationErrors,
@@ -80,6 +81,36 @@ describe("validateAtributos", () => {
     expect(validateAtributoField(attrNum, "12.5", tiposDatoById)).toBe(
       "Debe ser un número entero válido",
     )
+  })
+
+  it("reúne campos base y atributos dinámicos inválidos en orden visual", () => {
+    const issues = collectActivoFormValidationIssues({
+      value: {
+        codigo: "",
+        codigoAlternativo: "",
+        nombre: "A",
+        descripcion: "",
+        tipoActivoId: "",
+        ubicacionId: "",
+        estadoOperativoId: "",
+        fechaAdquisicion: "",
+      },
+      atributos: [atributo("a1", { etiqueta: "Placa", requerido: true })],
+      atributoErrors: { a1: 'El atributo "Placa" es obligatorio' },
+    })
+
+    expect(issues.map((i) => i.elementId)).toEqual([
+      "tipoActivoId",
+      "codigo",
+      "nombre",
+      "atributo-a1",
+    ])
+    expect(issues.map((i) => i.label)).toEqual([
+      "Tipo de activo",
+      "Código",
+      "Nombre del activo",
+      "Placa",
+    ])
   })
 })
 
