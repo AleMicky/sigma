@@ -21,7 +21,11 @@ import {
   type Activo,
 } from "../api/activo.service"
 import { ActivoContentSection } from "../components/ActivoContentSection"
-import { ActivoFilterToolbar, type StatusFilter } from "../components/ActivoFilterToolbar"
+import {
+  ActivoFilterToolbar,
+  type SortDirection,
+  type StatusFilter,
+} from "../components/ActivoFilterToolbar"
 import { ActivoHeader } from "../components/ActivoHeader"
 import { ActivoKpiCards } from "../components/ActivoKpiCards"
 
@@ -38,14 +42,15 @@ function buildActivoQueryParams(
   page: number,
   tipoActivoId: string,
   statusFilter: StatusFilter,
+  sortDirection: SortDirection,
   searchQuery?: string,
 ) {
   const activoParam = getActivoFilterParam(statusFilter)
   return {
     page,
     size: PAGE_SIZE,
-    sortBy: "nombre",
-    direction: "ASC" as const,
+    sortBy: "createdAt",
+    direction: sortDirection,
     ...(tipoActivoId !== ALL_TIPOS ? { tipoActivoId } : {}),
     ...(activoParam !== undefined ? { activo: activoParam } : {}),
     ...(searchQuery ? { q: searchQuery } : {}),
@@ -69,6 +74,7 @@ export function ActivosPage() {
   const canManage = useCanManageActivos()
   const [tipoActivoId, setTipoActivoId] = useState<string>(ALL_TIPOS)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+  const [sortDirection, setSortDirection] = useState<SortDirection>("DESC")
   const [viewMode, setViewMode] = useState<"list" | "grid">("list")
   const [isExportingExcel, setIsExportingExcel] = useState(false)
 
@@ -115,9 +121,10 @@ export function ActivosPage() {
         search.page,
         tipoActivoId,
         statusFilter,
+        sortDirection,
         search.query,
       ),
-    [search.page, tipoActivoId, statusFilter, search.query],
+    [search.page, tipoActivoId, statusFilter, sortDirection, search.query],
   )
 
   const activosQuery = useQuery(activoQueries.list(queryParams))
@@ -165,6 +172,12 @@ export function ActivosPage() {
     search.setSearch("")
     setTipoActivoId(ALL_TIPOS)
     setStatusFilter("all")
+    setSortDirection("DESC")
+    search.setPage(0)
+  }
+
+  function handleToggleSortDirection() {
+    setSortDirection((prev) => (prev === "DESC" ? "ASC" : "DESC"))
     search.setPage(0)
   }
 
@@ -245,6 +258,8 @@ export function ActivosPage() {
         tiposById={tiposById}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
+        sortDirection={sortDirection}
+        onToggleSortDirection={handleToggleSortDirection}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onExportarExcel={handleExportarExcel}

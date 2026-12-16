@@ -5,9 +5,14 @@ import {
   type ActivoAtributoValor,
   type ReplaceActivoAtributosPayload,
 } from "@/modules/activos/activo-atributo-valor/api/activo-atributo-valor.service"
+import type { TipoDato } from "@/modules/parametros/tipo-dato/api/tipo-dato.service"
 
 import type { Activo, ActivoPayload } from "../api/activo.service"
-import type { ActivoDto } from "../schemas/activo.schema"
+import {
+  buildAtributoFieldSchema,
+  buildAtributosSchema,
+  type ActivoDto,
+} from "../schemas/activo.schema"
 
 /** Normaliza el formulario y preserva el flag `activo` del registro editado. */
 export function buildActivoPayload(
@@ -45,17 +50,33 @@ export function resolveActivoSaveTarget({
   return id ? { mode: "update", id } : { mode: "create" }
 }
 
+export function validateAtributoField(
+  atributo: ActivoAtributo,
+  value: string | undefined,
+  tiposDatoById?: Map<string, TipoDato>,
+): string | null {
+  const tipoDatoCodigo = tiposDatoById?.get(atributo.tipoDatoId)?.codigo
+  const result = buildAtributoFieldSchema(atributo, tipoDatoCodigo).safeParse(
+    value,
+  )
+  if (result.success) return null
+  return result.error.issues[0]?.message ?? "Valor inválido"
+}
+
 export function validateAtributos(
   atributos: ActivoAtributo[],
   valores: Record<string, string>,
+  tiposDatoById?: Map<string, TipoDato>,
 ): Record<string, string> {
-  const errors: Record<string, string> = {}
+  const schema = buildAtributosSchema(atributos, tiposDatoById)
+  const result = schema.safeParse(valores)
+  if (result.success) return {}
 
-  for (const atributo of atributos) {
-    if (!atributo.requerido) continue
-    const value = valores[atributo.id]?.trim() ?? ""
-    if (!value || value === "[]") {
-      errors[atributo.id] = `El atributo "${atributo.etiqueta}" es obligatorio`
+  const errors: Record<string, string> = {}
+  for (const issue of result.error.issues) {
+    const atributoId = issue.path[0]
+    if (typeof atributoId === "string" && !errors[atributoId]) {
+      errors[atributoId] = issue.message
     }
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { ActivoAtributo } from "@/modules/activos/activo-atributo/api/activo-atributo.service"
 import type { ActivoAtributoValor } from "@/modules/activos/activo-atributo-valor/api/activo-atributo-valor.service"
+import type { TipoDato } from "@/modules/parametros/tipo-dato/api/tipo-dato.service"
 import { ApiError } from "@/shared/api"
 
 import type { Activo } from "../api/activo.service"
@@ -13,6 +14,7 @@ import {
   formatLocalDateLong,
   mapAtributoValidationErrors,
   resolveActivoSaveTarget,
+  validateAtributoField,
   validateAtributos,
 } from "./activo-form.utils"
 
@@ -56,6 +58,28 @@ describe("validateAtributos", () => {
     expect(Object.keys(errors)).toEqual(["a1", "a2"])
     expect(errors.a1).toContain("Atributo a1")
     expect(errors.a2).toContain("obligatorio")
+  })
+
+  it("valida tipos de dato y devuelve errores por campo con Zod", () => {
+    const tiposDatoById = new Map<string, TipoDato>([
+      ["td-num", { id: "td-num", codigo: "NUMBER" } as TipoDato],
+      ["td-date", { id: "td-date", codigo: "DATE" } as TipoDato],
+    ])
+    const attrNum = atributo("a1", { tipoDatoId: "td-num" })
+    const attrDate = atributo("a2", { tipoDatoId: "td-date" })
+
+    const errors = validateAtributos(
+      [attrNum, attrDate],
+      { a1: "12.5", a2: "2026-02-31" },
+      tiposDatoById,
+    )
+
+    expect(errors.a1).toBe("Debe ser un número entero válido")
+    expect(errors.a2).toBe("Ingresa una fecha válida (AAAA-MM-DD)")
+    expect(validateAtributoField(attrNum, "12", tiposDatoById)).toBeNull()
+    expect(validateAtributoField(attrNum, "12.5", tiposDatoById)).toBe(
+      "Debe ser un número entero válido",
+    )
   })
 })
 

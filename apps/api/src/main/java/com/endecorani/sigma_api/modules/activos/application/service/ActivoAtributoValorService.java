@@ -36,8 +36,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -107,10 +110,51 @@ public class ActivoAtributoValorService extends AbstractCrudService<
         Map<UUID, ActivoAtributosReplacementRequest.AtributoValorItem> valoresPorAtributo =
                 indexAndValidateItems(request);
 
-        validateRequiredAttributes(activo, valoresPorAtributo.keySet());
+        List<ActivoAtributo> atributosDelTipo =
+                activoAtributoRepository.findByTipoActivoId(activo.getTipoActivoId());
+
+        validateRequiredAttributes(atributosDelTipo, valoresPorAtributo.keySet());
+
+        if (valoresPorAtributo.isEmpty()) {
+            activoAtributoValorRepository.deleteAllByActivoId(activoId);
+            return List.of();
+        }
+
+        Map<UUID, ActivoAtributo> atributosPorId = atributosDelTipo.stream()
+                .collect(Collectors.toMap(ActivoAtributo::getId, Function.identity(), (a, b) -> a));
+
+        for (UUID atributoId : valoresPorAtributo.keySet()) {
+            if (!atributosPorId.containsKey(atributoId)) {
+                ActivoAtributo otro = requireAtributo(atributoId);
+                validateTipoActivoMatch(activo, otro);
+            }
+        }
+
+        Set<UUID> tipoDatoIds = valoresPorAtributo.keySet().stream()
+                .map(atributosPorId::get)
+                .map(ActivoAtributo::getTipoDatoId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<UUID, TipoDato> tiposDatoPorId = tipoDatoIds.isEmpty()
+                ? Map.of()
+                : tipoDatoRepository.findAllById(tipoDatoIds).stream()
+                        .collect(Collectors.toMap(TipoDato::getId, Function.identity(), (a, b) -> a));
 
         List<ActivoAtributoValor> nuevos = valoresPorAtributo.values().stream()
-                .map(item -> buildValor(activo, item.atributoId(), item.valor()))
+                .map(item -> {
+                    ActivoAtributo atributo = atributosPorId.get(item.atributoId());
+                    TipoDato tipoDato = tiposDatoPorId.get(atributo.getTipoDatoId());
+                    if (tipoDato == null) {
+                        throw new ResourceNotFoundException("Tipo de dato", atributo.getTipoDatoId());
+                    }
+                    ActivoAtributoValor nuevo = ActivoAtributoValor.builder()
+                            .activoId(activo.getId())
+                            .activoAtributoId(atributo.getId())
+                            .valor(normalizeAndValidateValor(item.valor(), atributo, tipoDato))
+                            .build();
+                    return nuevo;
+                })
                 .toList();
 
         activoAtributoValorRepository.deleteAllByActivoId(activoId);
@@ -145,8 +189,8 @@ public class ActivoAtributoValorService extends AbstractCrudService<
         return indexed;
     }
 
-    private void validateRequiredAttributes(Activo activo, Set<UUID> presentes) {
-        List<String> faltantes = activoAtributoRepository.findByTipoActivoId(activo.getTipoActivoId())
+    private void validateRequiredAttributes(List<ActivoAtributo> atributosDelTipo, Set<UUID> presentes) {
+        List<String> faltantes = atributosDelTipo
                 .stream()
                 .filter(atributo -> Boolean.TRUE.equals(atributo.getRequerido()))
                 .filter(atributo -> !presentes.contains(atributo.getId()))

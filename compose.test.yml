@@ -1,17 +1,35 @@
 name: sigma-test
 
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+
+x-logging-api: &logging-api
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-logging-web: &logging-web
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # ── Spring Boot API ──────────────────────────────────────────
   api:
+    <<: *default-security
     build:
       context: ./apps/api
       dockerfile: Dockerfile
-    container_name: sigma-api
+    image: sigma-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
-
-    env_file:
-      - path: .env.test
-        required: false
+    init: true
+    stop_grace_period: 30s
 
     environment:
       # Perfil estricto: el stack de test nunca debe caer en "dev" por omisión.
@@ -19,54 +37,54 @@ services:
       SERVER_PORT: ${SERVER_PORT:-8080}
 
       # Base de datos externa
-      DB_HOST: ${DB_HOST}
+      DB_HOST: ${DB_HOST:?DB_HOST es requerida en .env.test}
       DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:?DB_NAME es requerida en .env.test}
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME es requerida en .env.test}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD es requerida en .env.test}
       DB_SSL_MODE: ${DB_SSL_MODE:-disable}
 
       # Almacenamiento de archivos
-      STORAGE_BASE_DIR: ${STORAGE_BASE_DIR:-./uploads}
+      STORAGE_BASE_DIR: ${STORAGE_BASE_DIR:-/app/uploads}
       STORAGE_MAX_FILE_SIZE: ${STORAGE_MAX_FILE_SIZE:-20MB}
       STORAGE_MAX_REQUEST_SIZE: ${STORAGE_MAX_REQUEST_SIZE:-20MB}
       STORAGE_MAX_FILE_SIZE_BYTES: ${STORAGE_MAX_FILE_SIZE_BYTES:-20971520}
       DOCUMENTS_MAX_FILE_SIZE_BYTES: ${DOCUMENTS_MAX_FILE_SIZE_BYTES:-20971520}
 
       # CORS
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es requerida en .env.test}
 
       # Keycloak
-      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL}
-      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
-      KEYCLOAK_TOKEN_URL: ${KEYCLOAK_TOKEN_URL}
-      KEYCLOAK_LOGOUT_URL: ${KEYCLOAK_LOGOUT_URL}
-      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:?KEYCLOAK_ISSUER_URI es requerida en .env.test}
+      KEYCLOAK_TOKEN_URL: ${KEYCLOAK_TOKEN_URL:?KEYCLOAK_TOKEN_URL es requerida en .env.test}
+      KEYCLOAK_LOGOUT_URL: ${KEYCLOAK_LOGOUT_URL:?KEYCLOAK_LOGOUT_URL es requerida en .env.test}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:?KEYCLOAK_CLIENT_ID es requerida en .env.test}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?KEYCLOAK_CLIENT_SECRET es requerida en .env.test}
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-sigma-api}
       KEYCLOAK_JWT_CLOCK_SKEW_SECONDS: ${KEYCLOAK_JWT_CLOCK_SKEW_SECONDS:-60}
 
       # Flowable
-      FLOWABLE_BASE_URL: ${FLOWABLE_BASE_URL}
-      FLOWABLE_USERNAME: ${FLOWABLE_USERNAME}
-      FLOWABLE_PASSWORD: ${FLOWABLE_PASSWORD}
+      FLOWABLE_BASE_URL: ${FLOWABLE_BASE_URL:?FLOWABLE_BASE_URL es requerida en .env.test}
+      FLOWABLE_USERNAME: ${FLOWABLE_USERNAME:?FLOWABLE_USERNAME es requerida en .env.test}
+      FLOWABLE_PASSWORD: ${FLOWABLE_PASSWORD:?FLOWABLE_PASSWORD es requerida en .env.test}
+
+      # JVM adaptable al límite de memoria del contenedor
+      JAVA_OPTS: ${JAVA_OPTS:--XX:InitialRAMPercentage=30.0 -XX:MaxRAMPercentage=65.0 -XX:+ExitOnOutOfMemoryError}
 
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "wget -qO- http://localhost:8080/actuator/health | grep -Eq '\"status\"[[:space:]]*:[[:space:]]*\"UP\"' || exit 1"
+          "wget -qO- http://127.0.0.1:${SERVER_PORT:-8080}/actuator/health | grep -Eq '\"status\"[[:space:]]*:[[:space:]]*\"UP\"' || exit 1"
         ]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 120s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
+    logging: *logging-api
 
     deploy:
       resources:
@@ -77,22 +95,27 @@ services:
           cpus: "0.25"
           memory: 256M
 
+    tmpfs:
+      - /tmp:nosuid,nodev,size=256m
+
     volumes:
       - sigma_uploads:/app/uploads
 
     networks:
-      - sigma-network
+      sigma-network:
+        aliases:
+          - sigma-api
 
   # ── React Frontend ───────────────────────────────────────────
   web:
+    <<: *default-security
     build:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-https://sigma-test.endecorani.bo}
         VITE_APP_NAME: ${VITE_APP_NAME:-SIGMA}
-
-    container_name: sigma-web
+    image: sigma-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
 
     depends_on:
@@ -106,11 +129,7 @@ services:
       retries: 3
       start_period: 10s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *logging-web
 
     deploy:
       resources:
@@ -121,8 +140,14 @@ services:
           cpus: "0.1"
           memory: 64M
 
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+      - /var/cache/nginx:noexec,nosuid,size=64m
+
     networks:
-      - sigma-network
+      sigma-network:
+        aliases:
+          - sigma-web
 
 volumes:
   sigma_uploads:

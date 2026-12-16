@@ -152,7 +152,7 @@ async function refreshAccessToken(): Promise<string> {
         useAuthStore.getState().setSession({
             user: session.user,
             accessToken: session.accessToken,
-            refreshToken: session.refreshToken,
+            refreshToken: session.refreshToken ?? refreshToken,
             expiresIn: session.expiresIn,
         });
 
@@ -236,17 +236,19 @@ async function handleResponseError(
         return Promise.reject(apiError);
     }
 
+    let accessToken: string;
     try {
-        const accessToken = await refreshAccessToken();
-        config._retry = true;
-        config.headers.Authorization =
-            `Bearer ${accessToken}`;
-
-        return axiosInstance.request(config);
+        accessToken = await refreshAccessToken();
     } catch {
         redirectToLogin();
         return Promise.reject(apiError);
     }
+
+    config._retry = true;
+    config.headers.Authorization =
+        `Bearer ${accessToken}`;
+
+    return axiosInstance.request(config);
 }
 
 let interceptorsRegistered = false;

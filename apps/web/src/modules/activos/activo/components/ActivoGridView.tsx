@@ -177,7 +177,7 @@ export function ActivoGridView({
                         name={tipoActivo.icono}
                         className="size-3 text-muted-foreground"
                       />
-                      <span className="truncate max-w-[100px]">
+                      <span className="truncate max-w-[150px]">
                         {tipoActivo.nombre}
                       </span>
                     </div>
@@ -225,7 +225,16 @@ export function ActivoGridView({
 
               {/* Card Body */}
               <div className="flex flex-col flex-1 p-3.5 gap-2">
-                {/* Identification & Date */}
+                {/* Title */}
+                <Link
+                  to={routes.activos.detail(activo.id)}
+                  className="font-heading font-bold text-base leading-snug text-foreground hover:text-primary transition-colors line-clamp-2"
+                  title={activo.nombre}
+                >
+                  {activo.nombre}
+                </Link>
+
+                {/* Identification & Status */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <div className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-2 py-0.5 border border-border/60">
@@ -273,14 +282,6 @@ export function ActivoGridView({
                     {isActivo ? "Activo" : "Baja"}
                   </Badge>
                 </div>
-
-                {/* Title */}
-                <Link
-                  to={routes.activos.detail(activo.id)}
-                  className="font-heading font-semibold text-sm leading-snug text-foreground hover:text-primary transition-colors line-clamp-2"
-                >
-                  {activo.nombre}
-                </Link>
 
                 {/* Metadata */}
                 <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">

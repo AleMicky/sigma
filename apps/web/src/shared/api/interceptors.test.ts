@@ -290,4 +290,24 @@ describe("interceptors de autenticación (REQ-SEG-104 / REQ-SEG-109)", () => {
     expect(clearSpy).toHaveBeenCalled()
     expect(navigateToExternalUrl).toHaveBeenCalledTimes(2)
   })
+
+  it("si /auth/refresh omite refreshToken en la respuesta, conserva el refreshToken actual", async () => {
+    vi.mocked(adapter).mockImplementation(async (config) => {
+      if (config.url === authEndpoints.refresh) {
+        return response(config, {
+          ...refreshPayload(),
+          refreshToken: null,
+        })
+      }
+      if (config._retry) {
+        return response(config, { ok: true })
+      }
+      return Promise.reject(httpError(401, config))
+    })
+
+    const result = await axiosInstance.get("/recurso-protegido")
+
+    expect(result.data).toEqual({ ok: true })
+    expect(useAuthStore.getState().refreshToken).toBe("refresh-inicial")
+  })
 })

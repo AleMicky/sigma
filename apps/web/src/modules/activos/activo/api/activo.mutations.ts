@@ -80,10 +80,15 @@ export function useSetActivoActivo() {
   return useMutation({
     mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
       setActivoActivo(id, activo),
-    onSuccess: (_, { activo }) => {
+    onSuccess: (entity, { activo }) => {
       void queryClient.invalidateQueries({ queryKey: activoKeys.all })
+      if (entity?.id) {
+        queryClient.setQueryData(activoKeys.detail(entity.id), entity)
+      }
+      const isAlta =
+        typeof entity?.activo === "boolean" ? entity.activo : activo
       toast.success(
-        activo
+        isAlta
           ? "Activo dado de alta correctamente"
           : "Activo dado de baja correctamente",
       )

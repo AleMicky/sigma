@@ -82,12 +82,13 @@ describe("auth.store (REQ-SEG-101 / REQ-SEG-104)", () => {
     expect(useAuthStore.getState().user).toEqual(user)
   })
 
-  it("descarta una sesión persistida expirada", async () => {
+  it("descarta una sesión persistida expirada sin refreshToken", async () => {
     localStorage.setItem(
       getAuthStorageKey(),
       persistedSession({
         expiresAt: Date.now() - 1000,
         accessToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 10),
+        refreshToken: null,
       }),
     )
 
@@ -98,6 +99,45 @@ describe("auth.store (REQ-SEG-101 / REQ-SEG-104)", () => {
     expect(useAuthStore.getState().user).toBeNull()
     expect(useAuthStore.getState().accessToken).toBeNull()
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it("conserva una sesión con accessToken expirado si el refreshToken sigue vigente", async () => {
+    const validRefreshToken = jwtWithExpiry(Math.floor(Date.now() / 1000) + 1800)
+    localStorage.setItem(
+      getAuthStorageKey(),
+      persistedSession({
+        expiresAt: Date.now() - 1000,
+        accessToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 10),
+        refreshToken: validRefreshToken,
+      }),
+    )
+
+    await act(async () => {
+      await useAuthStore.persist.rehydrate()
+    })
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
+    expect(useAuthStore.getState().refreshToken).toBe(validRefreshToken)
+    expect(useAuthStore.getState().validateSession()).toBe(true)
+  })
+
+  it("descarta una sesión cuando accessToken y refreshToken JWT están expirados", async () => {
+    localStorage.setItem(
+      getAuthStorageKey(),
+      persistedSession({
+        expiresAt: Date.now() - 1000,
+        accessToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 60),
+        refreshToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 10),
+      }),
+    )
+
+    await act(async () => {
+      await useAuthStore.persist.rehydrate()
+    })
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+    expect(useAuthStore.getState().user).toBeNull()
+    expect(useAuthStore.getState().refreshToken).toBeNull()
   })
 
   it("descarta la sesión si cambió el servidor (baseUrl)", async () => {

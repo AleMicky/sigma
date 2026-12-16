@@ -76,7 +76,8 @@ function readJwtExpiration(accessToken: string): number | null {
       payload !== null &&
       "exp" in payload &&
       typeof payload.exp === "number" &&
-      Number.isFinite(payload.exp)
+      Number.isFinite(payload.exp) &&
+      payload.exp > 0
     ) {
       return payload.exp * 1000
     }
@@ -105,18 +106,31 @@ export function resolveExpiresAt(
   return null
 }
 
+function hasValidAccessToken(state: PersistedAuthState): boolean {
+  return Boolean(
+    state.accessToken &&
+      (state.expiresAt === null || state.expiresAt > Date.now()),
+  )
+}
+
+function hasUsableRefreshToken(state: PersistedAuthState): boolean {
+  const refreshToken = state.refreshToken?.trim()
+  if (!refreshToken) return false
+
+  const refreshExpiration = readJwtExpiration(refreshToken)
+  return refreshExpiration === null || refreshExpiration > Date.now()
+}
+
 function hasUsableTokens(state: PersistedAuthState): boolean {
   return Boolean(
-    state.user &&
-      state.accessToken &&
-      (state.expiresAt === null || state.expiresAt > Date.now()),
+    state.user && (hasValidAccessToken(state) || hasUsableRefreshToken(state)),
   )
 }
 
 function hasValidPersistedSession(state: PersistedAuthState): boolean {
   return Boolean(
     hasUsableTokens(state) &&
-      state.expiresAt !== null &&
+      (state.expiresAt !== null || hasUsableRefreshToken(state)) &&
       state.sessionScope === getSessionScope(apiConfig.baseUrl, state.user?.id),
   )
 }

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { useForm, useStore } from "@tanstack/react-form"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, Box } from "lucide-react"
+import { toast } from "sonner"
 
 import { routes } from "@/app/config/routes"
 import { activoAtributoQueries } from "@/modules/activos/activo-atributo/api/activo-atributo.queries"
@@ -14,13 +15,17 @@ import {
   type ActivoAtributoValor,
 } from "@/modules/activos/activo-atributo-valor/api/activo-atributo-valor.service"
 import { estadoOperativoQueries } from "@/modules/activos/estado-operativo/api/estado-operativo.queries"
+import type { EstadoOperativo } from "@/modules/activos/estado-operativo/api/estado-operativo.service"
 import { tipoActivoQueries } from "@/modules/activos/tipo-activo/api/tipo-activo.queries"
+import type { TipoActivo } from "@/modules/activos/tipo-activo/api/tipo-activo.service"
 import { DEFAULT_TIPO_ACTIVO_COLOR } from "@/modules/activos/tipo-activo/lib/tipo-activo-colors"
 import { getTipoActivoIcon } from "@/modules/activos/tipo-activo/lib/tipo-activo-icons"
 import { tipoActivoEstadoQueries } from "@/modules/activos/tipo-activo-estado/api/tipo-activo-estado.queries"
 import { useCanManageActivos } from "@/modules/activos/lib/use-can-manage-activos"
 import { tipoDatoQueries } from "@/modules/parametros/tipo-dato/api/tipo-dato.queries"
+import type { TipoDato } from "@/modules/parametros/tipo-dato/api/tipo-dato.service"
 import { ubicacionQueries } from "@/modules/parametros/ubicacion/api/ubicacion.queries"
+import type { Ubicacion } from "@/modules/parametros/ubicacion/api/ubicacion.service"
 import { getErrorMessage, isApiError } from "@/shared/api"
 import { EmptyState } from "@/shared/components/empty-state"
 import { ListSkeleton } from "@/shared/components/list-skeleton"
@@ -28,10 +33,11 @@ import { PageShell } from "@/shared/components/page-shell"
 import { Button } from "@/shared/components/ui/button"
 
 import { activoKeys } from "../api/activo.keys"
-import { useCreateActivo, useUpdateActivo } from "../api/activo.mutations"
 import { activoQueries } from "../api/activo.queries"
 import {
+  createActivo,
   deleteActivoImagen,
+  updateActivo,
   uploadActivoImagen,
   type Activo,
 } from "../api/activo.service"
@@ -41,11 +47,13 @@ import { ActivoFormHeader } from "../components/form/ActivoFormHeader"
 import { ActivoFormImageSection } from "../components/form/ActivoFormImageSection"
 import { ActivoFormMainSection } from "../components/form/ActivoFormMainSection"
 import { ActivoLivePreviewCard } from "../components/form/ActivoLivePreviewCard"
+import type { ActivoFormApi } from "../lib/activo-form.types"
 import {
   buildActivoPayload,
   buildReplaceAtributosPayload,
   mapAtributoValidationErrors,
   resolveActivoSaveTarget,
+  validateAtributoField,
   validateAtributos,
 } from "../lib/activo-form.utils"
 import {
@@ -60,6 +68,57 @@ type ActivoFormPageProps = {
   defaultTipoActivoId?: string
 }
 
+type ActivoLivePreviewSectionProps = {
+  form: ActivoFormApi
+  selectedTipo?: TipoActivo
+  ubicacionesById: Map<string, Ubicacion>
+  selectedEstadoOperativo?: EstadoOperativo
+  pendingFile: File | null
+  currentUrl?: string | null
+  removeExistingImage: boolean
+}
+
+/** Aísla las suscripciones del formulario para no re-renderizar toda la página al teclear. */
+function ActivoLivePreviewSection({
+  form,
+  selectedTipo,
+  ubicacionesById,
+  selectedEstadoOperativo,
+  pendingFile,
+  currentUrl,
+  removeExistingImage,
+}: Readonly<ActivoLivePreviewSectionProps>) {
+  const codigo = useStore(form.store, (state) => state.values.codigo)
+  const codigoAlternativo = useStore(
+    form.store,
+    (state) => state.values.codigoAlternativo,
+  )
+  const nombre = useStore(form.store, (state) => state.values.nombre)
+  const ubicacionId = useStore(form.store, (state) => state.values.ubicacionId)
+  const fechaAdquisicion = useStore(
+    form.store,
+    (state) => state.values.fechaAdquisicion,
+  )
+  const descripcion = useStore(form.store, (state) => state.values.descripcion)
+
+  return (
+    <ActivoLivePreviewCard
+      codigo={codigo}
+      codigoAlternativo={codigoAlternativo}
+      nombre={nombre}
+      descripcion={descripcion}
+      fechaAdquisicion={fechaAdquisicion}
+      selectedTipo={selectedTipo}
+      ubicacion={ubicacionId ? ubicacionesById.get(ubicacionId) : undefined}
+      estadoOperativoNombre={selectedEstadoOperativo?.nombre}
+      estadoOperativoColor={selectedEstadoOperativo?.color}
+      pendingFile={pendingFile}
+      currentUrl={currentUrl}
+      removeExistingImage={removeExistingImage}
+    />
+  )
+}
+
 export function ActivoFormPage({
   activoId,
   defaultTipoActivoId,
@@ -68,8 +127,6 @@ export function ActivoFormPage({
   const canManage = useCanManageActivos()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const createMutation = useCreateActivo()
-  const updateMutation = useUpdateActivo()
 
   const [formError, setFormError] = useState<string | null>(null)
   const [atributoErrors, setAtributoErrors] = useState<Record<string, string>>(
@@ -83,6 +140,7 @@ export function ActivoFormPage({
   const [removeExistingImage, setRemoveExistingImage] = useState(false)
   const syncRef = useRef({
     atributos: [] as ActivoAtributo[],
+    tiposDatoById: new Map<string, TipoDato>(),
     valores: {} as Record<string, string>,
     existentes: new Map<string, ActivoAtributoValor>(),
     activo: null as Activo | undefined | null,
@@ -171,7 +229,21 @@ export function ActivoFormPage({
       tipoActivoId: defaultTipoActivoId ?? "",
     },
     validators: {
+      onBlur: activoSchema,
       onSubmit: activoSchema,
+    },
+    onSubmitInvalid: () => {
+      const {
+        atributos,
+        tiposDatoById: currentTiposDatoById,
+        valores: currentValores,
+      } = syncRef.current
+      const nextAtributoErrors = validateAtributos(
+        atributos,
+        currentValores,
+        currentTiposDatoById,
+      )
+      setAtributoErrors(nextAtributoErrors)
     },
     onSubmit: async ({ value }) => {
       if (!canManage) return
@@ -179,6 +251,7 @@ export function ActivoFormPage({
 
       const {
         atributos,
+        tiposDatoById: currentTiposDatoById,
         valores: currentValores,
         existentes,
         activo: currentActivo,
@@ -186,10 +259,14 @@ export function ActivoFormPage({
         removeExistingImage: shouldRemoveImage,
       } = syncRef.current
 
-      const nextAtributoErrors = validateAtributos(atributos, currentValores)
+      const nextAtributoErrors = validateAtributos(
+        atributos,
+        currentValores,
+        currentTiposDatoById,
+      )
       setAtributoErrors(nextAtributoErrors)
       if (Object.keys(nextAtributoErrors).length > 0) {
-        setFormError("Completa los atributos obligatorios del tipo de activo.")
+        setFormError("Revisa los errores en los atributos técnicos del activo.")
         return
       }
 
@@ -204,32 +281,49 @@ export function ActivoFormPage({
         let saved: Activo
 
         if (target.mode === "update") {
-          saved = await updateMutation.mutateAsync({
-            id: target.id,
-            payload,
-          })
+          saved = await updateActivo(target.id, payload)
         } else {
-          saved = await createMutation.mutateAsync(payload)
+          saved = await createActivo(payload)
           // Si falla la imagen o los atributos, el reintento actualiza este
           // registro en lugar de crear un segundo activo.
           savedActivoIdRef.current = saved.id
         }
 
+        const atributosPayload = buildReplaceAtributosPayload(
+          atributos,
+          currentValores,
+          existentes,
+        )
+        const shouldSyncAtributos =
+          atributosPayload.valores.length > 0 ||
+          (target.mode === "update" && existentes.size > 0)
+
+        const followUpTasks: Promise<unknown>[] = []
         if (file) {
-          await uploadActivoImagen(saved.id, file)
+          followUpTasks.push(uploadActivoImagen(saved.id, file))
         } else if (shouldRemoveImage && currentActivo?.urlImagen) {
-          await deleteActivoImagen(saved.id)
+          followUpTasks.push(deleteActivoImagen(saved.id))
+        }
+        if (shouldSyncAtributos) {
+          followUpTasks.push(replaceActivoAtributos(saved.id, atributosPayload))
         }
 
-        await replaceActivoAtributos(
-          saved.id,
-          buildReplaceAtributosPayload(atributos, currentValores, existentes),
-        )
+        if (followUpTasks.length > 0) {
+          await Promise.all(followUpTasks)
+        }
 
         void queryClient.invalidateQueries({ queryKey: activoKeys.all })
-        void queryClient.invalidateQueries({
-          queryKey: activoAtributoValorKeys.lists(),
-        })
+        if (shouldSyncAtributos) {
+          void queryClient.invalidateQueries({
+            queryKey: activoAtributoValorKeys.lists(),
+          })
+        }
+
+        toast.success(
+          target.mode === "update"
+            ? "Activo actualizado correctamente"
+            : "Activo creado correctamente",
+        )
 
         await navigate({ to: routes.activos.listarActivos })
       } catch (error) {
@@ -246,29 +340,14 @@ export function ActivoFormPage({
     },
   })
 
-  // Reactive subscriptions for live preview & attributes
+  // Solo suscribimos los campos que controlan catálogos dependientes; el resto vive en ActivoLivePreviewSection.
   const tipoActivoId = useStore(
     form.store,
     (state) => state.values.tipoActivoId,
   )
-  const codigo = useStore(form.store, (state) => state.values.codigo)
-  const codigoAlternativo = useStore(
-    form.store,
-    (state) => state.values.codigoAlternativo,
-  )
-  const nombre = useStore(form.store, (state) => state.values.nombre)
-  const ubicacionId = useStore(form.store, (state) => state.values.ubicacionId)
   const estadoOperativoId = useStore(
     form.store,
     (state) => state.values.estadoOperativoId,
-  )
-  const fechaAdquisicion = useStore(
-    form.store,
-    (state) => state.values.fechaAdquisicion,
-  )
-  const descripcion = useStore(
-    form.store,
-    (state) => state.values.descripcion,
   )
 
   // Catálogo tipos_activo_estados del tipo seleccionado (una sola petición por tipo).
@@ -365,6 +444,7 @@ export function ActivoFormPage({
   useEffect(() => {
     syncRef.current = {
       atributos: atributosVisibles,
+      tiposDatoById,
       valores,
       existentes: valoresExistentesByAtributoId,
       activo,
@@ -376,6 +456,7 @@ export function ActivoFormPage({
     atributosVisibles,
     pendingFile,
     removeExistingImage,
+    tiposDatoById,
     valores,
     valoresExistentesByAtributoId,
   ])
@@ -500,6 +581,7 @@ export function ActivoFormPage({
 
       <form
         className="flex flex-col gap-5 pt-1"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           event.stopPropagation()
@@ -558,6 +640,26 @@ export function ActivoFormPage({
                   return next
                 })
               }}
+              onBlur={(atributoId) => {
+                const atributo = atributosVisibles.find(
+                  (item) => item.id === atributoId,
+                )
+                if (!atributo) return
+                const errorMessage = validateAtributoField(
+                  atributo,
+                  valores[atributoId],
+                  tiposDatoById,
+                )
+                setAtributoErrors((prev) => {
+                  if (!errorMessage) {
+                    if (!prev[atributoId]) return prev
+                    const next = { ...prev }
+                    delete next[atributoId]
+                    return next
+                  }
+                  return { ...prev, [atributoId]: errorMessage }
+                })
+              }}
             />
           </div>
 
@@ -571,16 +673,11 @@ export function ActivoFormPage({
               onRemoveExistingChange={setRemoveExistingImage}
             />
 
-            <ActivoLivePreviewCard
-              codigo={codigo}
-              codigoAlternativo={codigoAlternativo}
-              nombre={nombre}
-              descripcion={descripcion}
-              fechaAdquisicion={fechaAdquisicion}
+            <ActivoLivePreviewSection
+              form={form}
               selectedTipo={selectedTipo}
-              ubicacion={ubicacionId ? ubicacionesById.get(ubicacionId) : undefined}
-              estadoOperativoNombre={selectedEstadoOperativo?.nombre}
-              estadoOperativoColor={selectedEstadoOperativo?.color}
+              ubicacionesById={ubicacionesById}
+              selectedEstadoOperativo={selectedEstadoOperativo}
               pendingFile={pendingFile}
               currentUrl={activo?.urlImagen}
               removeExistingImage={removeExistingImage}

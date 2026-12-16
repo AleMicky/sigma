@@ -182,15 +182,40 @@ export function ActivoListView({
 
                   {/* Contenedor de Información Central */}
                   <div className="flex flex-col min-w-0 flex-1 gap-2">
-                    {/* Fila 1: Título, Código y Tipo */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* Fila 1: Nombre sobresaliente a la izquierda y Tipo/Categoría a un lado */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                       <Link
                         to={routes.activos.detail(activo.id)}
-                        className="font-heading font-semibold text-base sm:text-lg text-foreground hover:text-primary transition-colors truncate max-w-full sm:max-w-md"
+                        className="font-heading font-bold text-lg sm:text-xl tracking-tight leading-snug text-foreground hover:text-primary transition-colors min-w-0 break-words"
+                        title={activo.nombre}
                       >
                         {activo.nombre}
                       </Link>
 
+                      {/* Badge de Tipo de Activo / Categoría */}
+                      {tipoActivo ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 border shadow-2xs"
+                          style={{
+                            backgroundColor: `${tipoColor}14`,
+                            borderColor: `${tipoColor}35`,
+                            color: tipoColor,
+                          }}
+                          title={`Categoría / Tipo: ${tipoActivo.nombre}`}
+                        >
+                          <TipoActivoIcon
+                            name={tipoActivo.icono}
+                            className="size-3.5 shrink-0"
+                          />
+                          <span className="truncate max-w-[220px]">
+                            {tipoActivo.nombre}
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {/* Fila 2: Códigos, Estados y Metadatos (Sin colisiones con el título) */}
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       {/* Código con botón interactivo de copiado */}
                       <div className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-2 py-0.5 border border-border/60">
                         <code className="font-mono text-[11px] font-bold text-foreground/85">
@@ -219,28 +244,6 @@ export function ActivoListView({
                         </span>
                       ) : null}
 
-                      {/* Badge de Tipo de Activo */}
-                      {tipoActivo ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-muted/60 text-foreground border border-border/60">
-                          <span
-                            className="size-2 rounded-full shrink-0 shadow-2xs"
-                            style={{
-                              backgroundColor: tipoColor,
-                            }}
-                          />
-                          <TipoActivoIcon
-                            name={tipoActivo.icono}
-                            className="size-3 text-muted-foreground"
-                          />
-                          <span className="truncate max-w-[130px]">
-                            {tipoActivo.nombre}
-                          </span>
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {/* Fila 2: Estados y Metadatos (Sin colisiones con el título) */}
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       {/* Badge de Estado Operativo (Interactivo) */}
                       {canManage ? (
                         <button
