@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Migración: V174__add_missing_foreign_keys_and_indexes.sql
--- Descripción: Agrega las 46 claves foráneas faltantes e índices de soporte
+-- Descripción: Agrega las 44 claves foráneas faltantes e índices de soporte
 --              en todos los schemas. Se crean con NOT VALID + validación segura
 --              para proteger inmediatamente nuevas escrituras sin fallar ante
 --              posibles registros históricos huérfanos.
@@ -39,10 +39,6 @@ BEGIN
             ('gestion_vehicular', 'solicitudes_vehiculares', 'fk_sol_veh_resp_asignacion', 'responsable_asignacion_id', 'organizacion.empleados', 'id', 'SET NULL'),
             ('gestion_vehicular', 'solicitudes_vehiculares', 'fk_sol_veh_conductor_asignado', 'conductor_asignado_id', 'gestion_vehicular.conductores', 'id', 'SET NULL'),
             ('gestion_vehicular', 'solicitudes_vehiculares', 'fk_sol_veh_activo', 'activo_id', 'activos.activos', 'id', 'SET NULL'),
-
-            -- ── Schema: incidentes ────────────────────────────────────────────
-            ('incidentes', 'incidentes_activos', 'fk_incidentes_activos_empleado_reporta', 'empleado_reporta_id', 'organizacion.empleados', 'id', 'RESTRICT'),
-            ('incidentes', 'incidentes_involucrados', 'fk_incidentes_involucrados_empleado', 'empleado_id', 'organizacion.empleados', 'id', 'SET NULL'),
 
             -- ── Schema: inventarios ───────────────────────────────────────────
             ('inventarios', 'categorias_insumo', 'fk_categorias_insumo_tipo_insumo', 'tipo_insumo_id', 'inventarios.tipos_insumo', 'id', 'RESTRICT'),
@@ -127,9 +123,6 @@ CREATE INDEX IF NOT EXISTS idx_sol_veh_solicitante_id ON gestion_vehicular.solic
 CREATE INDEX IF NOT EXISTS idx_sol_veh_resp_asignacion_id ON gestion_vehicular.solicitudes_vehiculares (responsable_asignacion_id);
 CREATE INDEX IF NOT EXISTS idx_sol_veh_conductor_asignado_id ON gestion_vehicular.solicitudes_vehiculares (conductor_asignado_id);
 CREATE INDEX IF NOT EXISTS idx_sol_veh_activo_id ON gestion_vehicular.solicitudes_vehiculares (activo_id);
-
-CREATE INDEX IF NOT EXISTS idx_incidentes_activos_empleado_reporta_id ON incidentes.incidentes_activos (empleado_reporta_id);
-CREATE INDEX IF NOT EXISTS idx_incidentes_involucrados_empleado_id ON incidentes.incidentes_involucrados (empleado_id);
 
 CREATE INDEX IF NOT EXISTS idx_categorias_insumo_tipo_insumo_id ON inventarios.categorias_insumo (tipo_insumo_id);
 

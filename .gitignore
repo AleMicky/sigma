@@ -1,7 +1,13 @@
 # Aplicación móvil
 apps/sigma-mobile/
 **/sigma-mobile/
-.agents/ 
+# Skills versionables: se ignora .agents/ salvo la skill de frontend (fuente de verdad de reglas)
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/sigma-frontend-web/
+.agents/skills/sigma-frontend-web/*
+!.agents/skills/sigma-frontend-web/SKILL.md
 .opencode/
 
 docs/

@@ -70,6 +70,12 @@ services:
       FLOWABLE_USERNAME: ${FLOWABLE_USERNAME:?FLOWABLE_USERNAME es requerida en .env.test}
       FLOWABLE_PASSWORD: ${FLOWABLE_PASSWORD:?FLOWABLE_PASSWORD es requerida en .env.test}
 
+      # Servicio de correo
+      MAIL_SERVICE_ENABLED: ${MAIL_SERVICE_ENABLED:-false}
+      MAIL_SERVICE_BASE_URL: ${MAIL_SERVICE_BASE_URL:-}
+      MAIL_SERVICE_SEND_PATH: ${MAIL_SERVICE_SEND_PATH:-/api/v1/emails}
+      MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:-}
+
       # JVM adaptable al límite de memoria del contenedor
       JAVA_OPTS: ${JAVA_OPTS:--XX:InitialRAMPercentage=30.0 -XX:MaxRAMPercentage=65.0 -XX:+ExitOnOutOfMemoryError}
 

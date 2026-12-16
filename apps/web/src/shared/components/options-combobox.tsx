@@ -29,6 +29,7 @@ export type OptionsComboboxProps = {
   className?: string
   showClear?: boolean
   emptyMessage?: string
+  maxLength?: number
   size?: "sm" | "default"
   renderOption?: (option: OptionsComboboxOption) => React.ReactNode
   renderValue?: (option: OptionsComboboxOption) => React.ReactNode
@@ -57,6 +58,7 @@ export function OptionsCombobox({
   className,
   showClear = false,
   emptyMessage = "No se encontraron opciones",
+  maxLength,
   size = "default",
   renderOption,
   renderValue,
@@ -105,6 +107,7 @@ export function OptionsCombobox({
       <ComboboxInput
         id={id}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         onFocus={() => setIsFocused(true)}

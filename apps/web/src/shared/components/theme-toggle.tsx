@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun } from "lucide-react"
-import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
+
+import { useTheme } from "@/app/providers/theme-context"
 
 import { Button } from "@/shared/components/ui/button"
 import {
@@ -59,7 +60,7 @@ export function ThemeToggle({
                   variant={variant}
                   size={size}
                   className={cn(
-                    "relative size-8 rounded-lg text-muted-foreground hover:text-foreground transition-all duration-200 hover:bg-accent/80 active:scale-95",
+                    "relative size-8 rounded-lg text-muted-foreground transition-all duration-200 hover:bg-accent/80 hover:text-foreground active:scale-95",
                     className
                   )}
                   aria-label="Cambiar tema visual"
@@ -67,13 +68,11 @@ export function ThemeToggle({
               }
             >
               <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-              <Moon className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-sky-400" />
+              <Moon className="absolute size-4 rotate-90 scale-0 text-sky-400 transition-all dark:rotate-0 dark:scale-100" />
               <span className="sr-only">Cambiar tema</span>
             </DropdownMenuTrigger>
           }
-        >
-          <span>Tema ({theme === "system" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"})</span>
-        </TooltipTrigger>
+        />
         <TooltipContent side="bottom" align="center">
           Tema: {theme === "system" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"}
         </TooltipContent>

@@ -35,7 +35,6 @@ Fuentes de verdad: `@RequestMapping` en los controllers y reglas de `config/secu
 | Módulo | Rutas base |
 |--------|------------|
 | `activos` | `/activos`, `/tipos-activo`, `/categorias`, `/componentes`, `/accesorios`, `/activo-accesorios`, `/activo-asignaciones`, `/activo-atributos`, `/activo-atributo-valores`, `/activo-documentos`, `/tipos-documento`, `/estados-operativos`, `/tipos-activo-estados` |
-| `incidentes` | `/incidentes`, `/incidentes/{id}/evidencias`, `/incidentes/{id}/involucrados` |
 | `mantenimientos` | `/solicitudes-mantenimiento`, `/planes-mantenimiento`, `/programaciones-mantenimiento`, `/ordenes-trabajo`, `/actividades-mantenimiento`, `/actividad-mantenimiento-aplicaciones`, `/checklist-items`, `/controles-activos`, `/controles-activos-detalles`, `/planes-mantenimiento-actividades`, `/planes-mantenimiento-activos`, `/ordenes-trabajo-actividades`, `/ordenes-trabajo-adjuntos`, `/ordenes-trabajo-actividad-evidencias`, `/programacion-mantenimiento-criterios`, `/solicitud-mantenimiento-adjuntos`, `/tipos-mantenimiento`, `/prioridades` |
 | `gestionvehicular` | `/flotas-vehiculares`, `/flota-vehiculos`, `/conductores`, `/conductor-licencias`, `/responsables-flota`, `/solicitudes-vehiculares`, `/solicitudes-vehiculares/{solicitudVehicularId}/adjuntos`, `/tipos-solicitud-vehicular`, `/asignaciones-vehiculares`, `/viajes-vehiculares`, **`/porteria`**, `/salidas-vehiculares`, `/controles-activos-vehiculares`, `/controles-activos-vehiculares-detalles`, `/cargas-combustible`, `/bitacora-vehicular`, `/gestion-vehicular/dashboard`, `/gestion-vehicular/vehiculos`, `/reportes/solicitudes-vehiculares`, `/reportes/salidas-vehiculares` |
 | `inventarios` | `/insumos`, `/tipos-insumo`, `/tipos-insumo-atributos`, `/categorias-insumo`, `/insumo-atributo-valores` |
@@ -45,7 +44,7 @@ Fuentes de verdad: `@RequestMapping` en los controllers y reglas de `config/secu
 | `workflow` | `/workflows` (definiciones) y **`/workflow`** (runtime: `/instances/{processInstanceId}/current-task`, `/actions`, `/history`, `/complete`) |
 | `shared` | `/files/{folder}/{filename}` |
 
-> La ruta de portería es `/api/v1/porteria` (controller `RegistroPorteriaController`), **no** `/api/v1/registros-porteria`. El runtime BPMN es `/api/v1/workflow` (controller `WorkflowRuntimeController`), **no** `/api/v1/workflow-runtime`. Las evidencias/involucrados de incidentes son subrecursos de `/incidentes/{id}`.
+> La ruta de portería es `/api/v1/porteria` (controller `RegistroPorteriaController`), **no** `/api/v1/registros-porteria`. El runtime BPMN es `/api/v1/workflow` (controller `WorkflowRuntimeController`), **no** `/api/v1/workflow-runtime`.
 
 ### Portería (`/porteria`)
 

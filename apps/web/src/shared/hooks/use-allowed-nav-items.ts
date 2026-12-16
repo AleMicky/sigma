@@ -104,7 +104,6 @@ export const DOCUMENTED_SUBMODULE_ROUTES: Readonly<
     "/activos/registro-activo/nuevo",
     "/activos/registro-activo/:activoId/editar",
   ],
-  "/activos/incidentes": ["/activos/incidentes/:id"],
   "/activos/configuraciones": [
     "/activos/configuraciones/tipos-activo",
     "/activos/configuraciones/categorias-activos",
@@ -178,6 +177,7 @@ export const DOCUMENTED_SUBMODULE_ROUTES: Readonly<
     "/seguridad/roles",
     "/seguridad/menus",
   ],
+  "/cuestionarios": ["/cuestionarios/:cuestionarioId/constructor"],
 } as const
 
 function escapeRegExp(value: string): string {

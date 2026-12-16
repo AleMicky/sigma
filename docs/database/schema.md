@@ -7,7 +7,6 @@ Estado actual verificado cruzando migraciones y entidades: **84 tablas** mapeada
 | # | Schema | Tablas | Módulo(s) relacionado(s) |
 |:-:|--------|:------:|--------------------------|
 | 1 | `activos` | 13 | `activos` |
-| 2 | `incidentes` | 3 | `incidentes` |
 | 3 | `mantenimientos` | 20 | `mantenimientos` |
 | 4 | `gestion_vehicular` | 18 | `gestionvehicular` |
 | 5 | `inventarios` | 5 | `inventarios` |
@@ -35,14 +34,6 @@ Estado actual verificado cruzando migraciones y entidades: **84 tablas** mapeada
 | `tipos_activo_estados` | Relación tipo de activo ↔ estado operativo |
 
 > `activos.documentos` (tabla legacy documentada antes) fue migrada a `activo_documento` y eliminada en `V176`.
-
-## Schema `incidentes`
-
-| Tabla | Descripción |
-|-------|-------------|
-| `incidentes_activos` | Incidentes reportados sobre activos |
-| `incidentes_involucrados` | Personas/empleados involucrados |
-| `incidentes_evidencias` | Evidencias (imágenes/documentos) del incidente |
 
 ## Schema `mantenimientos`
 

@@ -99,6 +99,7 @@ describe("guard del dashboard (REQ-SEG-101 / REQ-SEG-104 / REQ-SEG-109)", () => 
       useAuthStore.setState({
         expiresAt: Date.now() - 1000,
         accessToken: jwtForTests(-10),
+        refreshToken: null,
       }),
     )
 

@@ -50,6 +50,10 @@ import { cn } from "@/shared/lib/utils"
 
 import { AuthenticatedImage } from "@/shared/components/authenticated-image"
 import { activoQueries } from "@/modules/activos/activo/api/activo.queries"
+import type { AsignacionCuestionario } from "@/modules/cuestionarios/api/cuestionario.types"
+import { cuestionarioQueries } from "@/modules/cuestionarios/api/cuestionario.queries"
+import { CuestionarioEntidadAction } from "@/modules/cuestionarios/components/CuestionarioEntidadAction"
+import { ENTIDAD_TIPO_SOLICITUD_VEHICULAR } from "@/modules/cuestionarios/lib/cuestionario.utils"
 import { conductorQueries } from "../../conductor/api/conductor.queries"
 import { asignacionVehicularQueries } from "../../asignacion-vehicular/api/asignacion-vehicular.queries"
 import type { AsignacionVehicular } from "../../asignacion-vehicular/api/asignacion-vehicular.service"
@@ -125,6 +129,8 @@ export interface SolicitudVehicularDetailSheetProps {
     taskName?: string,
     fields?: WorkflowField[]
   ) => void
+  cuestionarioAsignacion?: AsignacionCuestionario | null
+  onCuestionarioResponded?: () => void
 }
 
 function formatFileSize(bytes?: number): string {
@@ -162,6 +168,10 @@ function getEstadoFlags(estado?: string | null) {
   const isDeletable = isBorrador
   const isEnRuta = ["RETORNO", "EN_CURSO", "EN_VIAJE"].includes(estadoNorm)
 
+  const isFinalizada = ["FINALIZADA", "FINALIZADO", "COMPLETADA", "COMPLETADO"].includes(
+    estadoNorm,
+  )
+
   return {
     estadoNorm,
     isCancelled,
@@ -170,6 +180,7 @@ function getEstadoFlags(estado?: string | null) {
     isEditable,
     isDeletable,
     isEnRuta,
+    isFinalizada,
   }
 }
 
@@ -994,6 +1005,8 @@ export function SolicitudVehicularDetailSheet({
   onCargaCombustible,
   onViewHistory,
   onActionSelect,
+  cuestionarioAsignacion,
+  onCuestionarioResponded,
 }: Readonly<SolicitudVehicularDetailSheetProps>) {
   const { actions, fields, taskName } = useWorkflowActions(
     solicitud?.processInstanceId,
@@ -1031,10 +1044,25 @@ export function SolicitudVehicularDetailSheet({
   })
   const viaje = viajeQuery.data
 
+  const estadoFlags = getEstadoFlags(solicitud?.estado)
+
+  const porEntidadCuestionarioQuery = useQuery({
+    ...cuestionarioQueries.porEntidad(
+      ENTIDAD_TIPO_SOLICITUD_VEHICULAR,
+      solicitud?.id ?? "",
+    ),
+    enabled: Boolean(
+      open && solicitud?.id && estadoFlags.isFinalizada && !cuestionarioAsignacion,
+    ),
+    staleTime: 1000 * 60 * 2,
+  })
+
   if (!solicitud) return null
 
   const isEmergencia = isEmergenciaSolicitud(solicitud.tipoSolicitudVehicular)
-  const estadoFlags = getEstadoFlags(solicitud.estado)
+  const resolvedCuestionarioAsignacion =
+    cuestionarioAsignacion ?? porEntidadCuestionarioQuery.data?.[0] ?? null
+  const canRespondCuestionario = Boolean(cuestionarioAsignacion)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -1070,6 +1098,35 @@ export function SolicitudVehicularDetailSheet({
           <SolicitudJustificacionSection solicitud={solicitud} />
 
           <SolicitudAdjuntosSection adjuntos={solicitud.adjuntos ?? []} />
+
+          {estadoFlags.isFinalizada && resolvedCuestionarioAsignacion && (
+            <div className="pt-4 space-y-2.5">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <ClipboardCheck className="size-3.5 text-primary" />
+                Evaluación del viaje
+              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate">
+                    {resolvedCuestionarioAsignacion.cuestionarioNombre}
+                  </p>
+                  {resolvedCuestionarioAsignacion.evaluadoNombre ? (
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      Evaluado: {resolvedCuestionarioAsignacion.evaluadoNombre}
+                    </p>
+                  ) : null}
+                </div>
+                <CuestionarioEntidadAction
+                  asignacion={resolvedCuestionarioAsignacion}
+                  canRespond={canRespondCuestionario}
+                  onResponded={() => {
+                    void porEntidadCuestionarioQuery.refetch()
+                    onCuestionarioResponded?.()
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
           {onViewHistory && (
             <div className="pt-4">

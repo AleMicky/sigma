@@ -143,6 +143,22 @@ describe("interceptors de autenticación (REQ-SEG-104 / REQ-SEG-109)", () => {
     expect(navigateToExternalUrl).not.toHaveBeenCalled()
   })
 
+  it("conserva el refresh token previo si la respuesta no lo reemplaza", async () => {
+    vi.mocked(adapter).mockImplementation(async (config) => {
+      if (config.url === authEndpoints.refresh) {
+        return response(config, { ...refreshPayload(), refreshToken: null })
+      }
+      if (config._retry) {
+        return response(config, { ok: true })
+      }
+      return Promise.reject(httpError(401, config))
+    })
+
+    await axiosInstance.get("/recurso")
+
+    expect(useAuthStore.getState().refreshToken).toBe("refresh-inicial")
+  })
+
   it("401 con _retry limpia sesión, caché y redirige sin refrescar", async () => {
     vi.mocked(adapter).mockImplementation(async (config) =>
       Promise.reject(httpError(401, config)),
@@ -180,6 +196,20 @@ describe("interceptors de autenticación (REQ-SEG-104 / REQ-SEG-109)", () => {
     expect(useAuthStore.getState().user).toBeNull()
     expect(useAuthStore.getState().refreshToken).toBeNull()
     expect(navigateToExternalUrl).toHaveBeenCalledOnce()
+  })
+
+  it("refresh 503 conserva la sesión para reintentar después", async () => {
+    vi.mocked(adapter).mockImplementation(async (config) =>
+      Promise.reject(httpError(config.url === authEndpoints.refresh ? 503 : 401, config)),
+    )
+
+    await expect(axiosInstance.get("/recurso")).rejects.toMatchObject({
+      status: 503,
+    })
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
+    expect(useAuthStore.getState().refreshToken).toBe("refresh-inicial")
+    expect(navigateToExternalUrl).not.toHaveBeenCalled()
   })
 
   it("refreshes concurrentes comparten una sola petición e invalidan me y misMenus", async () => {

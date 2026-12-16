@@ -9,8 +9,10 @@ import com.endecorani.sigma_api.modules.gestionvehicular.application.dto.viajeve
 import com.endecorani.sigma_api.modules.gestionvehicular.application.dto.viajevehicular.response.ViajeVehicularResponse;
 import com.endecorani.sigma_api.modules.gestionvehicular.application.mapper.ViajeVehicularMapper;
 import com.endecorani.sigma_api.modules.gestionvehicular.domain.enums.EstadoViajeVehicular;
+import com.endecorani.sigma_api.modules.gestionvehicular.domain.event.SolicitudVehicularFinalizadaEvent;
 import com.endecorani.sigma_api.modules.gestionvehicular.domain.model.ViajeVehicular;
 import com.endecorani.sigma_api.modules.gestionvehicular.domain.repository.AsignacionVehicularRepository;
+import com.endecorani.sigma_api.modules.gestionvehicular.domain.repository.SolicitudVehicularRepository;
 import com.endecorani.sigma_api.modules.gestionvehicular.domain.repository.ViajeVehicularRepository;
 import com.endecorani.sigma_api.shared.application.pagination.PageRequestDto;
 import com.endecorani.sigma_api.shared.application.pagination.PageResponse;
@@ -19,6 +21,7 @@ import com.endecorani.sigma_api.shared.domain.exception.ConflictException;
 import com.endecorani.sigma_api.shared.domain.exception.ResourceNotFoundException;
 import com.endecorani.sigma_api.shared.util.StringUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +53,12 @@ public class ViajeVehicularService {
     private final ViajeVehicularMapper mapper;
     private final ViajeVehicularExcelService excelService;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private SolicitudVehicularRepository solicitudVehicularRepository;
+
+    @Autowired(required = false)
+    public void setSolicitudVehicularRepository(SolicitudVehicularRepository solicitudVehicularRepository) {
+        this.solicitudVehicularRepository = solicitudVehicularRepository;
+    }
 
     @Transactional(readOnly = true)
     public PageResponse<ViajeVehicularResponse> listar(
@@ -280,15 +289,38 @@ public class ViajeVehicularService {
 
         ViajeVehicular guardado = repository.save(viaje);
 
-        // Notificar telemetría de odómetro del vehículo si corresponde
-        if (dto.kilometrajeRetorno() != null && viaje.getAsignacionVehicularId() != null && eventPublisher != null) {
+        // Notificar telemetría de odómetro del vehículo y evaluación post-viaje si corresponde
+        if (viaje.getAsignacionVehicularId() != null && eventPublisher != null) {
             asignacionVehicularRepository.findById(viaje.getAsignacionVehicularId()).ifPresent(asig -> {
-                if (asig.getActivoId() != null) {
+                if (dto.kilometrajeRetorno() != null && asig.getActivoId() != null) {
                     eventPublisher.publishEvent(new com.endecorani.sigma_api.modules.gestionvehicular.domain.event.VehiculoKilometrajeRegistradoEvent(
                             asig.getActivoId(),
                             dto.kilometrajeRetorno(),
                             "VIAJE_VEHICULAR_RETORNO"
                     ));
+                }
+                if (asig.getSolicitudVehicularId() != null && solicitudVehicularRepository != null) {
+                    solicitudVehicularRepository.findById(asig.getSolicitudVehicularId()).ifPresent(sol -> {
+                        UUID conductorId = asig.getConductorId() != null
+                                ? asig.getConductorId()
+                                : sol.getConductorAsignadoId();
+                        String conductorNombre = null;
+                        try {
+                            AsignacionVehicularResponse asigResp = asignacionVehicularService.findById(asig.getId());
+                            if (asigResp != null && asigResp.conductor() != null) {
+                                conductorNombre = asigResp.conductor().nombreCompleto();
+                            }
+                        } catch (Exception ignored) {
+                            // No interrumpir el registro de retorno si falla el nombre snapshot
+                        }
+                        eventPublisher.publishEvent(new SolicitudVehicularFinalizadaEvent(
+                                sol.getId(),
+                                sol.getNumero(),
+                                sol.getSolicitanteId(),
+                                conductorId,
+                                conductorNombre
+                        ));
+                    });
                 }
             });
         }

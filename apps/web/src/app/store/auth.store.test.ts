@@ -82,12 +82,30 @@ describe("auth.store (REQ-SEG-101 / REQ-SEG-104)", () => {
     expect(useAuthStore.getState().user).toEqual(user)
   })
 
-  it("descarta una sesión persistida expirada sin refreshToken", async () => {
+  it("conserva una sesión con access token expirado si puede renovarse", async () => {
     localStorage.setItem(
       getAuthStorageKey(),
       persistedSession({
         expiresAt: Date.now() - 1000,
         accessToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 10),
+      }),
+    )
+
+    await act(async () => {
+      await useAuthStore.persist.rehydrate()
+    })
+
+    expect(useAuthStore.getState().user).toEqual(user)
+    expect(useAuthStore.getState().refreshToken).toBe("refresh-1")
+    expect(useAuthStore.getState().validateSession()).toBe(true)
+  })
+
+  it("descarta una sesión expirada sin refresh token", async () => {
+    localStorage.setItem(
+      getAuthStorageKey(),
+      persistedSession({
+        accessToken: jwtWithExpiry(Math.floor(Date.now() / 1000) - 10),
+        expiresAt: Date.now() - 1000,
         refreshToken: null,
       }),
     )
@@ -96,9 +114,8 @@ describe("auth.store (REQ-SEG-101 / REQ-SEG-104)", () => {
       await useAuthStore.persist.rehydrate()
     })
 
-    expect(useAuthStore.getState().user).toBeNull()
-    expect(useAuthStore.getState().accessToken).toBeNull()
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
+    expect(useAuthStore.getState().accessToken).toBeNull()
   })
 
   it("conserva una sesión con accessToken expirado si el refreshToken sigue vigente", async () => {

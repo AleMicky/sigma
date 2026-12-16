@@ -293,7 +293,6 @@ public class WorkflowApplicationService {
         variables.add("solicitudId");
         variables.add("solicitudMantenimientoId");
         variables.add("ordenTrabajoId");
-        variables.add("incidenteId");
         variables.add("controlActivoId");
         variables.add("accion");
         variables.add("accionId");

@@ -15,7 +15,7 @@ import { menuKeys } from "@/modules/seguridad/menu/api/menu.keys";
 import { queryClient } from "@/app/query/queryClient";
 import { authRedirectState } from "./auth-redirect-state";
 import { axiosInstance } from "./axios";
-import { parseApiError } from "./errors";
+import { isApiError, parseApiError } from "./errors";
 import { navigateToExternalUrl } from "./navigation";
 
 type ApiSuccessEnvelope<T> = {
@@ -239,15 +239,16 @@ async function handleResponseError(
     let accessToken: string;
     try {
         accessToken = await refreshAccessToken();
-    } catch {
-        redirectToLogin();
-        return Promise.reject(apiError);
+    } catch (refreshError) {
+        if (!isApiError(refreshError) ||
+            (refreshError.status !== undefined && refreshError.status < 500)) {
+            redirectToLogin();
+        }
+        return Promise.reject(isApiError(refreshError) ? refreshError : apiError);
     }
 
     config._retry = true;
-    config.headers.Authorization =
-        `Bearer ${accessToken}`;
-
+    config.headers.Authorization = `Bearer ${accessToken}`;
     return axiosInstance.request(config);
 }
 

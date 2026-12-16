@@ -4,6 +4,7 @@ import { gestionVehicularTotalesKeys } from "../../totales/api/gestion-vehicular
 import { toast } from "sonner"
 
 import { isApiError } from "@/shared/api"
+import { cuestionarioKeys } from "@/modules/cuestionarios/api/cuestionario.keys"
 import { workflowKeys } from "@/modules/workflow/api/workflow.keys"
 
 import { viajeVehicularKeys } from "../../viaje-vehicular/api/viaje-vehicular.queries"
@@ -170,6 +171,7 @@ export function useCompletarWorkflowSolicitudVehicular() {
       queryClient.invalidateQueries({ queryKey: solicitudVehicularKeys.all })
       queryClient.invalidateQueries({ queryKey: workflowKeys.all })
       queryClient.invalidateQueries({ queryKey: viajeVehicularKeys.all })
+      queryClient.invalidateQueries({ queryKey: cuestionarioKeys.all })
     },
     onError: (error) => {
       toast.error(
