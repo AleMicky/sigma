@@ -105,6 +105,6 @@ export const defaultSolicitudVehicularValues: SolicitudVehicularFormValues = {
   fechaRetornoEstimada: "",
   cantidadPasajeros: 1,
   observacion: "",
-  estado: "PENDIENTE",
+  estado: "BORRADOR",
   processInstanceId: "",
 }

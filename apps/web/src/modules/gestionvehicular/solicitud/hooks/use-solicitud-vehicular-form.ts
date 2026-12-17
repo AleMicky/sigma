@@ -137,7 +137,7 @@ export function useSolicitudVehicularForm({
         fechaRetornoEstimada: toDatetimeLocal(solicitud.fechaRetornoEstimada),
         cantidadPasajeros: solicitud.cantidadPasajeros ?? 1,
         observacion: solicitud.observacion ?? "",
-        estado: solicitud.estado ?? "PENDIENTE",
+        estado: solicitud.estado ?? "BORRADOR",
         processInstanceId: solicitud.processInstanceId ?? "",
       }
     }
@@ -145,7 +145,7 @@ export function useSolicitudVehicularForm({
     return {
       ...defaultSolicitudVehicularValues,
       numero: "",
-      estado: "PENDIENTE",
+      estado: "BORRADOR",
     }
   }, [solicitud])
 
@@ -233,7 +233,7 @@ export function useSolicitudVehicularForm({
           fechaRetornoEstimada: retornoLocal,
           cantidadPasajeros: Number(value.cantidadPasajeros) || 1,
           observacion: value.observacion?.trim() || null,
-          estado: value.estado || (solicitud?.estado || "PENDIENTE"),
+          estado: value.estado || (solicitud?.estado || "BORRADOR"),
           processInstanceId: value.processInstanceId?.trim() || null,
         }
 
@@ -282,7 +282,7 @@ export function useSolicitudVehicularForm({
         solicitud.cantidadPasajeros ?? 1
       )
       form.setFieldValue("observacion", solicitud.observacion ?? "")
-      form.setFieldValue("estado", solicitud.estado ?? "PENDIENTE")
+      form.setFieldValue("estado", solicitud.estado ?? "BORRADOR")
       form.setFieldValue(
         "processInstanceId",
         solicitud.processInstanceId ?? ""

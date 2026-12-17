@@ -205,4 +205,20 @@ describe("SolicitudesVehicularesPage — KPIs con agregados del servidor (REQ-VE
       expect(getReporteSolicitudesVehiculares).toHaveBeenCalledTimes(2)
     })
   })
+
+  it("filtra por estado BORRADOR,PENDIENTE al seleccionar la tarjeta Borradores", async () => {
+    const { Wrapper } = createWrapper()
+    render(<SolicitudesVehicularesPage />, { wrapper: Wrapper })
+
+    const borradoresBtn = await screen.findByRole("button", { name: /Borradores/i })
+    fireEvent.click(borradoresBtn)
+
+    await waitFor(() => {
+      expect(listSolicitudesVehiculares).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          estado: "BORRADOR,PENDIENTE",
+        })
+      )
+    })
+  })
 })

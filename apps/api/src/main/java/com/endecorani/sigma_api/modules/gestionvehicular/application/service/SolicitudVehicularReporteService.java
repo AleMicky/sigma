@@ -176,17 +176,17 @@ public class SolicitudVehicularReporteService {
 
         for (SolicitudVehicularEntity s : solicitudes) {
             String est = s.getEstado() != null ? s.getEstado().toUpperCase(Locale.ROOT) : "";
-            if (est.contains("BORRADOR")) {
+            if (est.contains("PENDIENTE") || est.contains("BORRADOR")) {
                 borrador++;
-            } else if (est.contains("SOLICITAD") || est.contains("PENDIENTE")) {
+            } else if (est.contains("SOLICITAD") || est.contains("OBSERV")) {
                 pendientes++;
-            } else if (est.contains("ASIGNAD")) {
+            } else if (est.contains("APROBAD") || est.contains("ASIGNAD")) {
                 asignadas++;
-            } else if (est.contains("CURSO") || est.contains("VIAJE")) {
+            } else if (est.contains("CURSO") || est.contains("VIAJE") || est.contains("RETORNO")) {
                 enCurso++;
-            } else if (est.contains("FINALIZ")) {
+            } else if (est.contains("FINALIZ") || est.contains("COMPLET")) {
                 finalizadas++;
-            } else if (est.contains("RECHAZ") || est.contains("CANCEL") || est.contains("OBSERV")) {
+            } else if (est.contains("RECHAZ") || est.contains("CANCEL")) {
                 rechazadas++;
             }
 

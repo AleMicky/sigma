@@ -60,7 +60,7 @@ const RESUMEN_CARDS: ResumenCardConfig[] = [
     barClass: "bg-primary",
   },
   {
-    estado: "BORRADOR",
+    estado: "BORRADOR,PENDIENTE",
     label: "Borradores",
     icon: FileEdit,
     getValue: (resumen) => resumen?.borradores ?? 0,
