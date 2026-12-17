@@ -30,6 +30,7 @@ import { cn } from "@/shared/lib/utils"
 import { useDeleteActivo, useSetActivoActivo } from "../api/activo.mutations"
 import type { Activo } from "../api/activo.service"
 import { CambiarEstadoOperativoDialog } from "./CambiarEstadoOperativoDialog"
+import { ConfirmToggleActivoDialog } from "./ConfirmToggleActivoDialog"
 
 type ActivoGridViewProps = {
   activos: Activo[]
@@ -47,6 +48,7 @@ export function ActivoGridView({
   canManage = false,
 }: Readonly<ActivoGridViewProps>) {
   const [activoToDelete, setActivoToDelete] = useState<Activo | null>(null)
+  const [activoToToggle, setActivoToToggle] = useState<Activo | null>(null)
   const [activoParaCambiarEstado, setActivoParaCambiarEstado] =
     useState<Activo | null>(null)
   const { copiedKey: copiedId, copy } = useCopyToClipboard()
@@ -177,7 +179,7 @@ export function ActivoGridView({
                         name={tipoActivo.icono}
                         className="size-3 text-muted-foreground"
                       />
-                      <span className="truncate max-w-[100px]">
+                      <span className="truncate max-w-[150px]">
                         {tipoActivo.nombre}
                       </span>
                     </div>
@@ -225,7 +227,16 @@ export function ActivoGridView({
 
               {/* Card Body */}
               <div className="flex flex-col flex-1 p-3.5 gap-2">
-                {/* Identification & Date */}
+                {/* Title */}
+                <Link
+                  to={routes.activos.detail(activo.id)}
+                  className="font-heading font-bold text-base leading-snug text-foreground hover:text-primary transition-colors line-clamp-2"
+                  title={activo.nombre}
+                >
+                  {activo.nombre}
+                </Link>
+
+                {/* Identification & Status */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <div className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-2 py-0.5 border border-border/60">
@@ -273,14 +284,6 @@ export function ActivoGridView({
                     {isActivo ? "Activo" : "Baja"}
                   </Badge>
                 </div>
-
-                {/* Title */}
-                <Link
-                  to={routes.activos.detail(activo.id)}
-                  className="font-heading font-semibold text-sm leading-snug text-foreground hover:text-primary transition-colors line-clamp-2"
-                >
-                  {activo.nombre}
-                </Link>
 
                 {/* Metadata */}
                 <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
@@ -330,12 +333,7 @@ export function ActivoGridView({
                       variant="ghost"
                       size="icon-xs"
                       disabled={isToggling}
-                      onClick={() => {
-                        setActivoMutation.mutate({
-                          id: activo.id,
-                          activo: !isActivo,
-                        })
-                      }}
+                      onClick={() => setActivoToToggle(activo)}
                       className={cn(
                         "size-7 cursor-pointer",
                         isActivo
@@ -383,15 +381,49 @@ export function ActivoGridView({
 
       <ConfirmDeleteDialog
         open={Boolean(activoToDelete)}
-        onOpenChange={(open) => !open && setActivoToDelete(null)}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) {
+            setActivoToDelete(null)
+          }
+        }}
         title="Eliminar activo"
         description={`¿Estás seguro de que deseas eliminar "${activoToDelete?.nombre}" (${activoToDelete?.codigo})? Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar activo"
         isPending={deleteMutation.isPending}
         onConfirm={async () => {
-          if (!activoToDelete) return
-          await deleteMutation.mutateAsync(activoToDelete.id)
-          setActivoToDelete(null)
+          if (!activoToDelete || deleteMutation.isPending) return
+          try {
+            await deleteMutation.mutateAsync(activoToDelete.id)
+          } catch {
+            // El error ya se notifica mediante toast en useDeleteActivo.
+          } finally {
+            setActivoToDelete(null)
+          }
+        }}
+      />
+
+      <ConfirmToggleActivoDialog
+        open={Boolean(activoToToggle)}
+        onOpenChange={(open) => {
+          if (!open && !setActivoMutation.isPending) {
+            setActivoToToggle(null)
+          }
+        }}
+        activo={activoToToggle}
+        isPending={setActivoMutation.isPending}
+        onConfirm={async () => {
+          if (!activoToToggle || setActivoMutation.isPending) return
+          const nextActivo = activoToToggle.activo === false
+          try {
+            await setActivoMutation.mutateAsync({
+              id: activoToToggle.id,
+              activo: nextActivo,
+            })
+          } catch {
+            // El error ya se notifica mediante toast en useSetActivoActivo.
+          } finally {
+            setActivoToToggle(null)
+          }
         }}
       />
 

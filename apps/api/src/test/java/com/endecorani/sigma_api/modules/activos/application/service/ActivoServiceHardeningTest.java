@@ -15,6 +15,7 @@ import com.endecorani.sigma_api.modules.activos.domain.repository.TipoActivoEsta
 import com.endecorani.sigma_api.modules.activos.domain.repository.TipoActivoRepository;
 import com.endecorani.sigma_api.modules.parametros.domain.repository.UbicacionRepository;
 import com.endecorani.sigma_api.shared.domain.exception.BusinessException;
+import com.endecorani.sigma_api.shared.domain.exception.ConflictException;
 import com.endecorani.sigma_api.shared.domain.exception.ResourceNotFoundException;
 import com.endecorani.sigma_api.shared.infrastructure.storage.LocalImageStorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -264,8 +266,50 @@ class ActivoServiceHardeningTest {
         assertFalse(Files.exists(archivo));
         InOrder orden = inOrder(activoRepository, imageStorageService);
         orden.verify(activoRepository).deleteById(id);
+        orden.verify(activoRepository).flush();
         orden.verify(imageStorageService).delete(url);
         verify(activoRepository, never()).save(any());
+    }
+
+    @Test
+    void delete_conRelacionEnOtroModulo_lanzaConflictYConservaLaImagen() throws Exception {
+        UUID id = UUID.randomUUID();
+        String url = "/api/v1/files/activos/" + id + ".png";
+        Path archivo = tempDir.resolve("activos").resolve(id + ".png");
+        Files.createDirectories(tempDir.resolve("activos"));
+        Files.write(archivo, PNG_MAGIC);
+        when(activoRepository.findById(id)).thenReturn(Optional.of(activo(id, url, true, null)));
+        doThrow(new DataIntegrityViolationException(
+                "could not execute statement",
+                new java.sql.SQLException(
+                        "ERROR: update or delete on table \"activos\" violates foreign key constraint "
+                                + "\"fk_solicitud_mantenimiento_activo\" on table \"solicitudes_mantenimiento\"",
+                        "23503")))
+                .when(activoRepository).flush();
+
+        ConflictException ex = assertThrows(ConflictException.class, () -> service.delete(id));
+
+        assertEquals("ACTIVO_EN_USO", ex.getCode());
+        assertEquals(
+                "No se puede eliminar este activo porque tiene registros asociados en Solicitudes de Mantenimiento.",
+                ex.getMessage());
+        assertTrue(Files.exists(archivo));
+        verify(imageStorageService, never()).delete(anyString());
+    }
+
+    @Test
+    void delete_conViolacionFkDesconocida_lanzaConflictConMensajeGenericoClaro() {
+        UUID id = UUID.randomUUID();
+        when(activoRepository.findById(id)).thenReturn(Optional.of(activo(id, null, true, null)));
+        doThrow(new DataIntegrityViolationException("violates foreign key constraint"))
+                .when(activoRepository).flush();
+
+        ConflictException ex = assertThrows(ConflictException.class, () -> service.delete(id));
+
+        assertEquals("ACTIVO_EN_USO", ex.getCode());
+        assertEquals(
+                "No se puede eliminar este activo porque tiene registros asociados en otro módulo.",
+                ex.getMessage());
     }
 
     @Test

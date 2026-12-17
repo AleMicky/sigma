@@ -15,32 +15,29 @@ Sistema integral de gestión de activos, mantenimiento, inventarios y flota vehi
 
 ## Comandos Rápidos (Makefile)
 
-El proyecto incluye un [Makefile](Makefile) para simplificar tareas de despliegue y desarrollo:
+El proyecto incluye un [Makefile](Makefile) unificado por entorno (`ENV=dev|test|prod`, por defecto `dev`) y servicio opcional (`SVC=api|web`):
 
 ```bash
-# Ver todos los comandos disponibles
+# Ver comandos y ejemplos
 make help
 
-# Despliegue en PRODUCCIÓN (crea red, .env, compila y levanta en segundo plano)
-make deploy
+# Desarrollo local (con o sin PostgreSQL en contenedor)
+make up
+make up PROFILE=local-db
+make down
 
-# Actualizar desde Git y re-desplegar en PRODUCCIÓN
-make pull-deploy
+# Test / Staging y Producción
+make up ENV=test
+make up ENV=prod
+make up ENV=prod SVC=api     # Solo reconstruye y despliega API
 
-# Despliegue en entorno TEST / STAGING
-make deploy-test
+# Logs y estado
+make logs ENV=prod SVC=api
+make ps ENV=prod
 
-# Ver logs de producción
-make logs
-
-# Iniciar entorno de DESARROLLO local
-make dev-up
-
-# Detener entorno de desarrollo
-make dev-down
-
-# Ejecutar tests de la API / compilar frontend Web
-make test-api
+# Validación, tests y build local
+make check
+make test
 make build-web
 ```
 

@@ -93,8 +93,8 @@ describe("guard del dashboard (REQ-SEG-101 / REQ-SEG-104 / REQ-SEG-109)", () => 
     expect(thrown.options).toMatchObject({ to: "/login" })
   })
 
-  it("redirige y limpia una sesión expirada sin refresh token al hidratar", async () => {
-    signIn()
+  it("redirige y limpia una sesión expirada sin refreshToken al hidratar", async () => {
+    signIn(null)
     act(() =>
       useAuthStore.setState({
         expiresAt: Date.now() - 1000,
@@ -107,6 +107,71 @@ describe("guard del dashboard (REQ-SEG-101 / REQ-SEG-104 / REQ-SEG-109)", () => 
 
     expect(isRedirect(thrown)).toBe(true)
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it("con accessToken expirado y refreshToken vigente renueva la sesión sin redirigir a login", async () => {
+    signIn(jwtForTests(1800))
+    act(() =>
+      useAuthStore.setState({
+        expiresAt: Date.now() - 1000,
+        accessToken: jwtForTests(-10),
+      }),
+    )
+
+    const refreshedAccessToken = jwtForTests(3600)
+    const refreshedRefreshToken = jwtForTests(1800)
+    const urls: string[] = []
+
+    axiosInstance.defaults.adapter = (async (
+      config: InternalAxiosRequestConfig,
+    ) => {
+      urls.push(config.url ?? "")
+      if (config.url === "/auth/refresh") {
+        return {
+          data: {
+            accessToken: refreshedAccessToken,
+            refreshToken: refreshedRefreshToken,
+            expiresIn: 3600,
+            user,
+          },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config,
+        }
+      }
+
+      if (config.url === "/auth/me" && !config._retry) {
+        const errorResponse: AxiosResponse = {
+          data: { message: "Token expirado" },
+          status: 401,
+          statusText: "Unauthorized",
+          headers: {},
+          config,
+        }
+        throw new AxiosError(
+          "Token expirado",
+          "ERR_BAD_RESPONSE",
+          config,
+          undefined,
+          errorResponse,
+        )
+      }
+
+      return {
+        data: config.url === "/auth/me" ? user : [],
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      }
+    }) as AxiosAdapter
+
+    expect(await runGuard(true)).toBeUndefined()
+    expect(urls).toContain("/auth/refresh")
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
+    expect(useAuthStore.getState().accessToken).toBe(refreshedAccessToken)
+    expect(navigateToExternalUrl).not.toHaveBeenCalled()
   })
 
   it("401 en /auth/me cierra sesión y redirige a login", async () => {

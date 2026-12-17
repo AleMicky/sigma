@@ -67,4 +67,9 @@ public abstract class AbstractJpaRepositoryAdapter<
     public void deleteById(ID id) {
         jpaRepository().deleteById(id);
     }
+
+    @Override
+    public void flush() {
+        jpaRepository().flush();
+    }
 }

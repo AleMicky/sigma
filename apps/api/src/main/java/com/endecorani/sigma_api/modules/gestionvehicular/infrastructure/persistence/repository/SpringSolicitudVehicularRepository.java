@@ -95,7 +95,7 @@ public interface SpringSolicitudVehicularRepository extends JpaRepository<Solici
     @Query("""
         SELECT s
         FROM SolicitudVehicularEntity s
-        WHERE UPPER(s.estado) <> 'BORRADOR'
+        WHERE UPPER(s.estado) NOT IN ('PENDIENTE', 'BORRADOR')
           AND (:hasFechaInicio = false OR s.fechaRetornoEstimada >= :fechaInicio)
           AND (:hasFechaFin = false OR s.fechaSalida <= :fechaFin)
         ORDER BY s.fechaSalida ASC

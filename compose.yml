@@ -1,10 +1,16 @@
 name: sigma-dev
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # ── PostgreSQL (opcional: docker compose --profile local-db up) ─
   postgres:
     image: postgres:16.16-alpine3.23
-    container_name: sigma-postgres
+    container_name: sigma-dev-postgres
     profiles: ["local-db"]
     restart: unless-stopped
     environment:
@@ -12,14 +18,15 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - sigma_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-sigma_db}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging: *default-logging
     networks:
       - sigma-network
 
@@ -28,31 +35,43 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
-    container_name: sigma-api
+    image: sigma-api:${IMAGE_TAG:-latest}
+    container_name: sigma-dev-api
     restart: unless-stopped
-    env_file: .env
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - path: .env
+        required: false
     environment:
       DB_HOST: ${DB_HOST:-postgres}
       DB_SSL_MODE: ${DB_SSL_MODE:-disable}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       CUESTIONARIOS_DEV_ADMIN_FULL_ACCESS: ${CUESTIONARIOS_DEV_ADMIN_FULL_ACCESS:-true}
       # Keycloak (el valor de ejemplo de KEYCLOAK_BASE_URL vive solo en .env.example).
-      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL}
+      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-sigma-api}
       KEYCLOAK_JWT_CLOCK_SKEW_SECONDS: ${KEYCLOAK_JWT_CLOCK_SKEW_SECONDS:-60}
-      STORAGE_BASE_DIR: ${STORAGE_BASE_DIR:-./uploads}
+      STORAGE_BASE_DIR: ${STORAGE_BASE_DIR:-/app/uploads}
       STORAGE_MAX_FILE_SIZE: ${STORAGE_MAX_FILE_SIZE:-20MB}
       STORAGE_MAX_REQUEST_SIZE: ${STORAGE_MAX_REQUEST_SIZE:-20MB}
       STORAGE_MAX_FILE_SIZE_BYTES: ${STORAGE_MAX_FILE_SIZE_BYTES:-20971520}
       DOCUMENTS_MAX_FILE_SIZE_BYTES: ${DOCUMENTS_MAX_FILE_SIZE_BYTES:-20971520}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=65.0}
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -Eq '\"status\"[[:space:]]*:[[:space:]]*\"UP\"' || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${SERVER_PORT:-8080}/actuator/health | grep -Eq '\"status\"[[:space:]]*:[[:space:]]*\"UP\"' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 120s
+    logging: *default-logging
     volumes:
       - sigma_uploads:/app/uploads
     networks:
@@ -66,9 +85,11 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
         VITE_APP_NAME: ${VITE_APP_NAME:-SIGMA}
-    container_name: sigma-web
+    image: sigma-web:${IMAGE_TAG:-latest}
+    container_name: sigma-dev-web
+    restart: unless-stopped
     ports:
-      - "3000:8080"
+      - "127.0.0.1:3000:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -78,6 +99,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    logging: *default-logging
     networks:
       - sigma-network
 

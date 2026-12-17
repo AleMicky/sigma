@@ -27,6 +27,7 @@ import { cn } from "@/shared/lib/utils"
 import {
   extractPlaca,
   isVehiculoDisponible,
+  isVehiculoOperativo,
 } from "../lib/vehiculo-responsable.utils"
 
 export type VehiculoResponsableItem = FlotaVehiculo | VehiculoCatalogo
@@ -38,6 +39,7 @@ export type VehiculoResponsableComboboxProps = {
   onBlur?: () => void
   placeholder?: string
   disabled?: boolean
+  soloOperativos?: boolean
   className?: string
   id?: string
   name?: string
@@ -145,10 +147,18 @@ function getGeneralVehiculoLabel(item: VehiculoCatalogo): string {
   return [placa, titulo].filter(Boolean).join(" ")
 }
 
-function getFlotaEmptyMessage(isLoading: boolean, totalCount: number): string {
+function getFlotaEmptyMessage(
+  isLoading: boolean,
+  totalCount: number,
+  availableCount: number,
+  soloOperativos: boolean
+): string {
   if (isLoading) return "Cargando vehículos..."
   if (totalCount === 0) {
     return "El empleado seleccionado no tiene vehículos en sus flotas asignadas."
+  }
+  if (soloOperativos && availableCount === 0) {
+    return "No hay vehículos en estado operativo en las flotas del responsable."
   }
   return "No se encontraron vehículos coincidentes."
 }
@@ -445,6 +455,8 @@ interface FlotaVehiculosComboboxProps {
   onSearchChange: (value: string) => void
   items: FlotaVehiculo[]
   rawCount: number
+  availableCount: number
+  soloOperativos: boolean
   isLoading: boolean
   isFetching: boolean
   onRefresh: () => void
@@ -462,6 +474,8 @@ function FlotaVehiculosCombobox({
   onSearchChange,
   items,
   rawCount,
+  availableCount,
+  soloOperativos,
   isLoading,
   isFetching,
   onRefresh,
@@ -528,7 +542,7 @@ function FlotaVehiculosCombobox({
         </div>
 
         <ComboboxEmpty className="py-5 text-xs text-muted-foreground text-center">
-          {getFlotaEmptyMessage(isLoading, rawCount)}
+          {getFlotaEmptyMessage(isLoading, rawCount, availableCount, soloOperativos)}
         </ComboboxEmpty>
 
         <ComboboxList className="max-h-56 overflow-y-auto overscroll-contain pr-1 py-1">
@@ -652,6 +666,7 @@ export function VehiculoResponsableCombobox({
   onBlur,
   placeholder,
   disabled = false,
+  soloOperativos = false,
   className,
   id,
   name,
@@ -695,9 +710,26 @@ export function VehiculoResponsableCombobox({
     [generalVehiculosQuery.data?.content]
   )
 
+  const availableFlotaVehiculos = React.useMemo(() => {
+    if (!soloOperativos) return rawFlotaVehiculos
+    return rawFlotaVehiculos.filter((fv) =>
+      isVehiculoOperativo(
+        fv.vehiculo?.estadoOperativoCodigo,
+        fv.vehiculo?.estadoOperativoNombre
+      )
+    )
+  }, [rawFlotaVehiculos, soloOperativos])
+
+  const availableGeneralVehiculos = React.useMemo(() => {
+    if (!soloOperativos) return rawGeneralVehiculos
+    return rawGeneralVehiculos.filter((v) =>
+      isVehiculoOperativo(v.estadoOperativo?.codigo, v.estadoOperativo?.nombre)
+    )
+  }, [rawGeneralVehiculos, soloOperativos])
+
   const filteredFlotaVehiculos = React.useMemo(
-    () => filterFlotaVehiculos(rawFlotaVehiculos, debouncedSearch),
-    [rawFlotaVehiculos, debouncedSearch]
+    () => filterFlotaVehiculos(availableFlotaVehiculos, debouncedSearch),
+    [availableFlotaVehiculos, debouncedSearch]
   )
 
   const selectedInfo = React.useMemo(
@@ -737,6 +769,8 @@ export function VehiculoResponsableCombobox({
         onSearchChange={setSearch}
         items={filteredFlotaVehiculos}
         rawCount={rawFlotaVehiculos.length}
+        availableCount={availableFlotaVehiculos.length}
+        soloOperativos={soloOperativos}
         isLoading={flotaVehiculosQuery.isLoading}
         isFetching={flotaVehiculosQuery.isFetching}
         onRefresh={() => void flotaVehiculosQuery.refetch()}
@@ -755,7 +789,7 @@ export function VehiculoResponsableCombobox({
       onBlur={onBlur}
       onValueChange={onValueChange}
       onSearchChange={setSearch}
-      items={rawGeneralVehiculos}
+      items={availableGeneralVehiculos}
       isLoading={generalVehiculosQuery.isLoading}
       isFetching={generalVehiculosQuery.isFetching}
       onRefresh={() => void generalVehiculosQuery.refetch()}

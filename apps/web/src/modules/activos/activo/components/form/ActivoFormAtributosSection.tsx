@@ -20,6 +20,7 @@ type ActivoFormAtributosSectionProps = {
   isError: boolean
   error: unknown
   onChange: (atributoId: string, value: string) => void
+  onBlur?: (atributoId: string) => void
 }
 
 export function ActivoFormAtributosSection({
@@ -33,6 +34,7 @@ export function ActivoFormAtributosSection({
   isError,
   error,
   onChange,
+  onBlur,
 }: ActivoFormAtributosSectionProps) {
   return (
     <FormSection
@@ -73,6 +75,7 @@ export function ActivoFormAtributosSection({
           valores={valores}
           errors={atributoErrors}
           onChange={onChange}
+          onBlur={onBlur}
         />
       )}
     </FormSection>

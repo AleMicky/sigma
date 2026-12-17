@@ -10,6 +10,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,7 +22,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Slf4j
@@ -319,6 +322,15 @@ public class GlobalExceptionHandler {
             );
         }
 
+        if (esViolacionLlaveForaneaEnBorrado(exception, request)) {
+            return buildResponse(
+                    HttpStatus.CONFLICT,
+                    "RESOURCE_IN_USE",
+                    "No se puede eliminar este registro porque tiene registros asociados en otro módulo.",
+                    request.getRequestURI()
+            );
+        }
+
         return buildResponse(
                 HttpStatus.CONFLICT,
                 "DATA_INTEGRITY_VIOLATION",
@@ -332,6 +344,32 @@ public class GlobalExceptionHandler {
         Throwable cause = exception.getMostSpecificCause();
         String detail = cause != null && cause.getMessage() != null ? cause.getMessage() : "";
         return detail.contains("uq_programacion_activa_por_plan_activo");
+    }
+
+    private boolean esViolacionLlaveForaneaEnBorrado(
+            DataIntegrityViolationException exception,
+            HttpServletRequest request
+    ) {
+        if (request == null || !HttpMethod.DELETE.matches(request.getMethod())) {
+            return false;
+        }
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof SQLException sqlEx && "23503".equals(sqlEx.getSQLState())) {
+                return true;
+            }
+            String message = cause.getMessage();
+            if (message != null) {
+                String normalized = message.toLowerCase(Locale.ROOT);
+                if (normalized.contains("violates foreign key constraint")
+                        || normalized.contains("is still referenced")
+                        || normalized.contains("foreign key constraint fails")) {
+                    return true;
+                }
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     @ExceptionHandler(Exception.class)

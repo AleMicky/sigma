@@ -35,6 +35,7 @@ export function ActivoFormFooter({ form }: ActivoFormFooterProps) {
             <FormDialogSubmit
               canSubmit={canSubmit}
               isSubmitting={isSubmitting}
+              allowInvalidSubmit
             />
           )}
         </form.Subscribe>

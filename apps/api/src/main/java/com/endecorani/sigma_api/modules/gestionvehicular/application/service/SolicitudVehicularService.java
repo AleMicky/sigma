@@ -381,10 +381,8 @@ public class SolicitudVehicularService {
 
         validarReglasTipoSolicitud(tipo, dto.fechaSalida(), dto.fechaRetornoEstimada(), dto.justificacion());
 
-        String estado = StringUtils.normalize(dto.estado());
-        if (estado == null || estado.isBlank()) {
-            estado = ESTADO_BORRADOR;
-        }
+        // Toda nueva solicitud vehicular inicia en estado BORRADOR (alineado con Flowable)
+        String estado = ESTADO_BORRADOR;
 
         SolicitudVehicular domain = mapper.toDomain(dto);
         domain.setNumero(numero);

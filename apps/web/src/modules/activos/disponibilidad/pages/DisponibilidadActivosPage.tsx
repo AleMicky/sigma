@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Activity, RefreshCw } from "lucide-react"
+import { Activity, FileSpreadsheet, Loader2, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { activoQueries } from "@/modules/activos/activo/api/activo.queries"
@@ -61,9 +61,11 @@ export function DisponibilidadActivosPage() {
     activo: queryFilters.activo,
     estadoOperativoId: queryFilters.estadoOperativoId,
   }
-  const { data: resumenData, refetch: refetchResumen } = useQuery(
-    activoQueries.resumen(resumenFilters),
-  )
+  const {
+    data: resumenData,
+    isLoading: isLoadingResumen,
+    refetch: refetchResumen,
+  } = useQuery(activoQueries.resumen(resumenFilters))
   const metrics = resumenData ?? EMPTY_ACTIVO_RESUMEN
 
   const activos = pageData?.content ?? []
@@ -106,25 +108,46 @@ export function DisponibilidadActivosPage() {
       size="full"
       padding="compact"
       layout="auto"
-      className="space-y-4 pb-8"
+      className="space-y-2.5 pb-6"
     >
-      {/* Encabezado del Módulo */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-3 print:hidden">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-xs">
-            <Activity className="h-6 w-6" />
+      {/* Encabezado compacto */}
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5 print:hidden">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <Activity className="h-4 w-4" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Disponibilidad y Estados Operativos
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Reporte ejecutivo de disponibilidad técnica, condiciones de servicio y estado operativo de activos
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-foreground truncate">
+                Disponibilidad y Estados Operativos
+              </h1>
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                {totalElements.toLocaleString()}
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground truncate">
+              Disponibilidad técnica, condiciones de servicio y estado operativo de activos
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportarExcel}
+            disabled={isExportingExcel}
+            className="h-8 px-2.5 text-xs font-medium border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+          >
+            {isExportingExcel ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            )}
+            <span className="hidden sm:inline">
+              {isExportingExcel ? "Exportando..." : "Exportar Excel"}
+            </span>
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -133,19 +156,19 @@ export function DisponibilidadActivosPage() {
               void refetchResumen()
             }}
             disabled={isFetching}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 px-2.5 text-xs gap-1.5"
             title="Actualizar datos"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
             />
-            <span>Actualizar</span>
+            <span className="hidden sm:inline">Actualizar</span>
           </Button>
         </div>
-      </div>
+      </header>
 
       {/* Tarjetas de Métricas Resumen */}
-      <DisponibilidadMetrics metrics={metrics} />
+      <DisponibilidadMetrics metrics={metrics} isLoading={isLoadingResumen} />
 
       {/* Barra de Filtros y Búsqueda */}
       <DisponibilidadFiltrosBar
@@ -180,8 +203,6 @@ export function DisponibilidadActivosPage() {
           setPage(0)
         }}
         onLimpiarFiltros={handleLimpiarFiltros}
-        onExportarExcel={handleExportarExcel}
-        isExportingExcel={isExportingExcel}
       />
 
       {/* Tabla de Resultados con Paginación */}
@@ -196,10 +217,6 @@ export function DisponibilidadActivosPage() {
         onPageSizeChange={(newSize) => {
           setSize(newSize)
           setPage(0)
-        }}
-        onActivoUpdated={() => {
-          void refetch()
-          void refetchResumen()
         }}
       />
     </PageShell>

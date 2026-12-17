@@ -190,9 +190,12 @@ public class ActivoController {
                         @PathVariable UUID id,
                         @Valid @RequestBody(required = false) ToggleActivoRequest body) {
                 Boolean activo = body != null ? body.activoOrDefault() : Boolean.TRUE;
+                ActivoResponse response = activoService.toggleActivo(id, activo);
+                String message = Boolean.TRUE.equals(response.activo())
+                                ? "Activo dado de alta correctamente"
+                                : "Activo dado de baja correctamente";
                 return ResponseEntity.ok(
-                                ApiResponse.success(
-                                                activoService.toggleActivo(id, activo)));
+                                ApiResponse.success(message, response));
         }
 
         @PatchMapping("/{id}/estado-operativo")

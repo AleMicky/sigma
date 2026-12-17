@@ -6,8 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "sonner"
 
 import { activoKeys } from "./activo.keys"
-import { useCreateActivo, useUpdateActivo } from "./activo.mutations"
-import { createActivo, updateActivo } from "./activo.service"
+import {
+  useCreateActivo,
+  useSetActivoActivo,
+  useUpdateActivo,
+} from "./activo.mutations"
+import { createActivo, setActivoActivo, updateActivo } from "./activo.service"
 
 vi.mock("sonner", () => ({
   toast: {
@@ -23,6 +27,7 @@ vi.mock("./activo.service", async (importOriginal) => {
     createActivo: vi.fn(),
     updateActivo: vi.fn(),
     deleteActivo: vi.fn(),
+    setActivoActivo: vi.fn(),
   }
 })
 
@@ -128,5 +133,51 @@ describe("mutaciones de activos", () => {
       ...payload,
       nombre: "Transformador corregido",
     })
+  })
+
+  it("muestra el mensaje de baja cuando se desactiva un activo", async () => {
+    vi.mocked(setActivoActivo).mockResolvedValue({
+      id: "activo-1",
+      activo: false,
+    } as never)
+    const { Wrapper, invalidate } = createWrapper()
+    const { result } = renderHook(() => useSetActivoActivo(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: "activo-1", activo: false })
+    })
+
+    expect(setActivoActivo).toHaveBeenCalledWith("activo-1", false)
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: activoKeys.all }),
+    )
+    expect(toast.success).toHaveBeenCalledWith(
+      "Activo dado de baja correctamente",
+    )
+  })
+
+  it("muestra el mensaje de alta cuando se reactiva un activo", async () => {
+    vi.mocked(setActivoActivo).mockResolvedValue({
+      id: "activo-1",
+      activo: true,
+    } as never)
+    const { Wrapper, invalidate } = createWrapper()
+    const { result } = renderHook(() => useSetActivoActivo(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: "activo-1", activo: true })
+    })
+
+    expect(setActivoActivo).toHaveBeenCalledWith("activo-1", true)
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: activoKeys.all }),
+    )
+    expect(toast.success).toHaveBeenCalledWith(
+      "Activo dado de alta correctamente",
+    )
   })
 })

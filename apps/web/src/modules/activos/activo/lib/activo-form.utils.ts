@@ -5,9 +5,15 @@ import {
   type ActivoAtributoValor,
   type ReplaceActivoAtributosPayload,
 } from "@/modules/activos/activo-atributo-valor/api/activo-atributo-valor.service"
+import type { TipoDato } from "@/modules/parametros/tipo-dato/api/tipo-dato.service"
 
 import type { Activo, ActivoPayload } from "../api/activo.service"
-import type { ActivoDto } from "../schemas/activo.schema"
+import {
+  activoSchema,
+  buildAtributoFieldSchema,
+  buildAtributosSchema,
+  type ActivoDto,
+} from "../schemas/activo.schema"
 
 /** Normaliza el formulario y preserva el flag `activo` del registro editado. */
 export function buildActivoPayload(
@@ -45,21 +51,120 @@ export function resolveActivoSaveTarget({
   return id ? { mode: "update", id } : { mode: "create" }
 }
 
+export function validateAtributoField(
+  atributo: ActivoAtributo,
+  value: string | undefined,
+  tiposDatoById?: Map<string, TipoDato>,
+): string | null {
+  const tipoDatoCodigo = tiposDatoById?.get(atributo.tipoDatoId)?.codigo
+  const result = buildAtributoFieldSchema(atributo, tipoDatoCodigo).safeParse(
+    value,
+  )
+  if (result.success) return null
+  return result.error.issues[0]?.message ?? "Valor inválido"
+}
+
 export function validateAtributos(
   atributos: ActivoAtributo[],
   valores: Record<string, string>,
+  tiposDatoById?: Map<string, TipoDato>,
 ): Record<string, string> {
-  const errors: Record<string, string> = {}
+  const schema = buildAtributosSchema(atributos, tiposDatoById)
+  const result = schema.safeParse(valores)
+  if (result.success) return {}
 
-  for (const atributo of atributos) {
-    if (!atributo.requerido) continue
-    const value = valores[atributo.id]?.trim() ?? ""
-    if (!value || value === "[]") {
-      errors[atributo.id] = `El atributo "${atributo.etiqueta}" es obligatorio`
+  const errors: Record<string, string> = {}
+  for (const issue of result.error.issues) {
+    const atributoId = issue.path[0]
+    if (typeof atributoId === "string" && !errors[atributoId]) {
+      errors[atributoId] = issue.message
     }
   }
 
   return errors
+}
+
+const ACTIVO_FIELD_ORDER: Array<keyof ActivoDto> = [
+  "tipoActivoId",
+  "codigo",
+  "codigoAlternativo",
+  "nombre",
+  "fechaAdquisicion",
+  "ubicacionId",
+  "estadoOperativoId",
+  "descripcion",
+]
+
+const ACTIVO_FIELD_LABELS: Record<keyof ActivoDto, string> = {
+  tipoActivoId: "Tipo de activo",
+  codigo: "Código",
+  codigoAlternativo: "Código alternativo",
+  nombre: "Nombre del activo",
+  fechaAdquisicion: "Fecha de adquisición",
+  ubicacionId: "Ubicación física",
+  estadoOperativoId: "Estado operativo",
+  descripcion: "Descripción",
+}
+
+export type ActivoFormValidationIssue = {
+  elementId: string
+  label: string
+  message: string
+}
+
+/**
+ * Reúne en orden visual todos los campos inválidos (principales y atributos
+ * dinámicos) para mostrarlos en un toast y poder desplazar el scroll al primero.
+ */
+export function collectActivoFormValidationIssues({
+  value,
+  atributos,
+  atributoErrors,
+}: {
+  value: ActivoDto
+  atributos: ActivoAtributo[]
+  atributoErrors: Record<string, string>
+}): ActivoFormValidationIssue[] {
+  const issues: ActivoFormValidationIssue[] = []
+  const parsed = activoSchema.safeParse(value)
+
+  if (!parsed.success) {
+    const firstMessageByField = new Map<keyof ActivoDto, string>()
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0]
+      if (
+        typeof field === "string" &&
+        field in ACTIVO_FIELD_LABELS &&
+        !firstMessageByField.has(field as keyof ActivoDto)
+      ) {
+        firstMessageByField.set(field as keyof ActivoDto, issue.message)
+      }
+    }
+
+    for (const field of ACTIVO_FIELD_ORDER) {
+      const message = firstMessageByField.get(field)
+      if (message) {
+        issues.push({
+          elementId: field,
+          label: ACTIVO_FIELD_LABELS[field],
+          message,
+        })
+      }
+    }
+  }
+
+  for (const atributo of atributos) {
+    const message = atributoErrors[atributo.id]
+    if (message) {
+      issues.push({
+        elementId: `atributo-${atributo.id}`,
+        label: atributo.etiqueta,
+        message,
+      })
+    }
+  }
+
+  return issues
 }
 
 /** Construye el payload bulk que reemplaza todos los valores del activo. */

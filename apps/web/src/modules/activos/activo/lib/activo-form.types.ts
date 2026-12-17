@@ -14,7 +14,10 @@ import {
 function useActivoFormShape() {
   return useForm({
     defaultValues: defaultActivoValues,
-    validators: { onSubmit: activoSchema },
+    validators: {
+      onBlur: activoSchema,
+      onSubmit: activoSchema,
+    },
   })
 }
 

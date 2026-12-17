@@ -21,4 +21,8 @@ public interface CrudRepository<T, ID> {
     boolean existsById(ID id);
 
     void deleteById(ID id);
+
+    default void flush() {
+        // Implementado por adaptadores JPA para confirmar operaciones pendientes en BD.
+    }
 }

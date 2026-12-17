@@ -207,7 +207,7 @@ function SolicitudHeader({
             {solicitud.numero}
           </span>
           <WorkflowStatusBadge
-            status={solicitud.estado || "PENDIENTE"}
+            status={solicitud.estado || "BORRADOR"}
             size="md"
           />
           {isEmergencia && (

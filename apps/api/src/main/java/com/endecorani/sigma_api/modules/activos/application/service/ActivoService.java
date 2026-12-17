@@ -27,13 +27,19 @@ import com.endecorani.sigma_api.shared.domain.exception.ConflictException;
 import com.endecorani.sigma_api.shared.domain.exception.ResourceNotFoundException;
 import com.endecorani.sigma_api.shared.util.StringUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -282,15 +288,82 @@ public class ActivoService {
         return toResponse(updated);
     }
 
+    private static final String ACTIVO_EN_USO_CODE = "ACTIVO_EN_USO";
+    private static final String ACTIVO_EN_USO_DEFAULT_MESSAGE =
+            "No se puede eliminar este activo porque tiene registros asociados en otro módulo.";
+    private static final Map<String, String> RELACIONES_ACTIVO_POR_TABLA = crearMapaRelacionesActivo();
+
+    private static Map<String, String> crearMapaRelacionesActivo() {
+        Map<String, String> mapa = new LinkedHashMap<>();
+        mapa.put("solicitudes_mantenimiento", "Solicitudes de Mantenimiento");
+        mapa.put("fk_solicitud_mantenimiento_activo", "Solicitudes de Mantenimiento");
+        mapa.put("orden_trabajo", "Órdenes de Trabajo");
+        mapa.put("fk_orden_trabajo_activo", "Órdenes de Trabajo");
+        mapa.put("plan_mantenimiento_activos", "Planes de Mantenimiento");
+        mapa.put("fk_mant_control_activo_activo", "Controles de Activos (Mantenimiento)");
+        mapa.put("fk_gv_control_activo_activo", "Controles de Activos (Gestión Vehicular)");
+        mapa.put("control_activo", "Controles de Activos");
+        mapa.put("activo_asignaciones", "Asignaciones de Activos");
+        mapa.put("asignaciones_vehiculares", "Asignaciones Vehiculares");
+        mapa.put("fk_asig_veh_activo", "Asignaciones Vehiculares");
+        mapa.put("salidas_vehiculares", "Salidas Vehiculares");
+        mapa.put("fk_salida_activo", "Salidas Vehiculares");
+        mapa.put("flota_vehicular_activos", "Flotas Vehiculares");
+        mapa.put("cargas_combustible", "Cargas de Combustible");
+        mapa.put("registros_porteria", "Registros de Portería");
+        return Collections.unmodifiableMap(mapa);
+    }
+
     @Transactional
     public void delete(UUID id) {
         Activo domain = findDomainById(id);
         // Validación de negocio: findDomainById lanza 404 si el activo no existe;
-        // el borrado físico se confirma en BD antes de liberar el archivo asociado.
-        activoRepository.deleteById(id);
-        if (domain.getUrlImagen() != null) {
-            imageStorageService.delete(domain.getUrlImagen());
+        // el borrado físico se confirma en BD (flush) antes de liberar el archivo asociado.
+        try {
+            activoRepository.deleteById(id);
+            activoRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException(
+                    ACTIVO_EN_USO_CODE,
+                    resolverMensajeActivoEnUso(ex));
         }
+
+        programarLimpiezaDeImagen(domain.getUrlImagen());
+    }
+
+    private void programarLimpiezaDeImagen(String urlImagen) {
+        if (urlImagen == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    imageStorageService.delete(urlImagen);
+                }
+            });
+        } else {
+            imageStorageService.delete(urlImagen);
+        }
+    }
+
+    private String resolverMensajeActivoEnUso(DataIntegrityViolationException ex) {
+        StringBuilder detalle = new StringBuilder();
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause.getMessage() != null) {
+                detalle.append(' ').append(cause.getMessage());
+            }
+            cause = cause.getCause();
+        }
+        String normalized = detalle.toString().toLowerCase(Locale.ROOT);
+        for (Map.Entry<String, String> entry : RELACIONES_ACTIVO_POR_TABLA.entrySet()) {
+            if (normalized.contains(entry.getKey())) {
+                return "No se puede eliminar este activo porque tiene registros asociados en "
+                        + entry.getValue() + ".";
+            }
+        }
+        return ACTIVO_EN_USO_DEFAULT_MESSAGE;
     }
 
     private Activo findDomainById(UUID id) {

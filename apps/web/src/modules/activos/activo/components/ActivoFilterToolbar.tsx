@@ -1,5 +1,7 @@
 import { useMemo } from "react"
 import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   FileSpreadsheet,
   Filter,
   LayoutGrid,
@@ -23,6 +25,7 @@ import { TipoActivoIcon } from "@/modules/activos/tipo-activo/lib/tipo-activo-ic
 const ALL_TIPOS = "__all__"
 
 export type StatusFilter = "all" | "active" | "inactive"
+export type SortDirection = "ASC" | "DESC"
 
 type ActivoFilterToolbarProps = {
   searchValue: string
@@ -40,6 +43,8 @@ type ActivoFilterToolbarProps = {
   tiposById: Map<string, TipoActivo>
   hasActiveFilters: boolean
   onResetFilters: () => void
+  sortDirection?: SortDirection
+  onToggleSortDirection?: () => void
   viewMode?: "list" | "grid"
   onViewModeChange?: (mode: "list" | "grid") => void
   onExportarExcel?: () => Promise<void>
@@ -58,6 +63,8 @@ export function ActivoFilterToolbar({
   tiposById,
   hasActiveFilters,
   onResetFilters,
+  sortDirection = "DESC",
+  onToggleSortDirection,
   viewMode = "list",
   onViewModeChange,
   onExportarExcel,
@@ -195,7 +202,37 @@ export function ActivoFilterToolbar({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+          {/* Botón de Ordenamiento (DESC = más recientes primero por defecto / ASC = más antiguos) */}
+          {onToggleSortDirection ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onToggleSortDirection}
+              className="h-8 px-2.5 text-xs font-medium gap-1.5 shrink-0 cursor-pointer"
+              title={
+                sortDirection === "DESC"
+                  ? "Orden: más recientes primero (DESC). Clic para cambiar a más antiguos (ASC)"
+                  : "Orden: más antiguos primero (ASC). Clic para cambiar a más recientes (DESC)"
+              }
+              aria-label={
+                sortDirection === "DESC"
+                  ? "Ordenar activos: más recientes primero (DESC)"
+                  : "Ordenar activos: más antiguos primero (ASC)"
+              }
+            >
+              {sortDirection === "DESC" ? (
+                <ArrowDownWideNarrow className="size-3.5 text-primary" />
+              ) : (
+                <ArrowUpNarrowWide className="size-3.5 text-primary" />
+              )}
+              <span className="hidden sm:inline">
+                {sortDirection === "DESC" ? "Más recientes" : "Más antiguos"}
+              </span>
+            </Button>
+          ) : null}
+
           {/* Switch de Modo de Vista */}
           {onViewModeChange ? (
             <div className="flex items-center rounded-lg border border-border/80 bg-muted/40 p-0.5">

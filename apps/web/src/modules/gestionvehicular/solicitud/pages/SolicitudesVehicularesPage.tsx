@@ -138,12 +138,12 @@ export function SolicitudesVehicularesPage() {
     staleTime: 1000 * 60 * 3,
     select: (data) => ({
       total: data.totalSolicitudes,
-      // Correspondencia explícita con las etiquetas actuales de la UI:
-      //   borradores ← solicitudesBorrador
-      //   solicitados ("Por Revisar") ← solicitudesPendientes
-      //   aprobados ← solicitudesAsignadas
-      //   enRuta ← solicitudesEnCurso
-      //   finalizadas ← solicitudesFinalizadas
+      // Correspondencia explícita con las etiquetas actuales de la UI y Flowable:
+      //   borradores ("Borradores") ← solicitudesBorrador (BORRADOR / PENDIENTE legado)
+      //   solicitados ("Por Revisar") ← solicitudesPendientes (SOLICITADO, OBSERVADO)
+      //   aprobados ← solicitudesAsignadas (APROBADO, ASIGNADO)
+      //   enRuta ← solicitudesEnCurso (EN_CURSO, RETORNO)
+      //   finalizadas ← solicitudesFinalizadas (FINALIZADA)
       // `solicitudesRechazadas` y `totalPasajeros` no tienen tarjeta en esta
       // página: no se inventa una etiqueta ni se mezclan en otro KPI.
       borradores: data.solicitudesBorrador,
@@ -250,7 +250,9 @@ export function SolicitudesVehicularesPage() {
   const selectedEstadoLabel = useMemo(() => {
     if (!selectedEstado) return undefined
     const map: Record<string, string> = {
+      "BORRADOR,PENDIENTE": "Borradores",
       BORRADOR: "Borradores",
+      PENDIENTE: "Borradores",
       "SOLICITADO,OBSERVADO": "Por Revisar",
       SOLICITADO: "Solicitados",
       OBSERVADO: "Observados",

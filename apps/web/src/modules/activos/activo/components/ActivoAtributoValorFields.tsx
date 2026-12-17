@@ -21,6 +21,7 @@ type ActivoAtributoValorFieldsProps = {
   valores: Record<string, string>
   errors: Record<string, string>
   onChange: (atributoId: string, value: string) => void
+  onBlur?: (atributoId: string) => void
   disabled?: boolean
 }
 
@@ -30,6 +31,7 @@ export function ActivoAtributoValorFields({
   valores,
   errors,
   onChange,
+  onBlur,
   disabled = false,
 }: Readonly<ActivoAtributoValorFieldsProps>) {
   const atributosVisibles = atributos.filter(
@@ -83,6 +85,7 @@ export function ActivoAtributoValorFields({
               disabled={fieldDisabled}
               invalid={Boolean(error)}
               onChange={(next) => onChange(atributo.id, next)}
+              onBlur={onBlur ? () => onBlur(atributo.id) : undefined}
             />
 
             {error ? <FieldError>{error}</FieldError> : null}
@@ -101,6 +104,7 @@ type AtributoInputProps = {
   disabled: boolean
   invalid: boolean
   onChange: (value: string) => void
+  onBlur?: () => void
 }
 
 function AtributoInput({
@@ -111,6 +115,7 @@ function AtributoInput({
   disabled,
   invalid,
   onChange,
+  onBlur,
 }: Readonly<AtributoInputProps>) {
   if (codigo === "TEXTAREA") {
     return (
@@ -120,6 +125,7 @@ function AtributoInput({
         disabled={disabled}
         aria-invalid={invalid}
         rows={3}
+        onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
       />
     )
@@ -134,6 +140,7 @@ function AtributoInput({
         value={value}
         disabled={disabled}
         aria-invalid={invalid}
+        onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
       />
     )
@@ -147,6 +154,7 @@ function AtributoInput({
         value={value}
         disabled={disabled}
         aria-invalid={invalid}
+        onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
       />
     )
@@ -160,6 +168,7 @@ function AtributoInput({
         value={toDatetimeLocal(value)}
         disabled={disabled}
         aria-invalid={invalid}
+        onBlur={onBlur}
         onChange={(e) => onChange(fromDatetimeLocal(e.target.value))}
       />
     )
@@ -251,6 +260,7 @@ function AtributoInput({
       value={value}
       disabled={disabled}
       aria-invalid={invalid}
+      onBlur={onBlur}
       onChange={(e) => onChange(e.target.value)}
     />
   )
