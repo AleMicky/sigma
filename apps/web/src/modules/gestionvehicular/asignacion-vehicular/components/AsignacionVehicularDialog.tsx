@@ -25,7 +25,7 @@ import {
   VehiculoResponsableCombobox,
   type VehiculoResponsableItem,
 } from "./VehiculoResponsableCombobox"
-import { isVehiculoDisponible } from "../lib/vehiculo-responsable.utils"
+import { isVehiculoOperativo } from "../lib/vehiculo-responsable.utils"
 import { isApiError } from "@/shared/api"
 import {
   AlertDialog,
@@ -551,14 +551,21 @@ interface AsignacionVehicularFormProps {
   }) => Promise<void>
 }
 
-function getEstadoOperativoNombre(
-  activo: VehiculoResponsableItem | null
-): string | null | undefined {
-  if (!activo) return undefined
+function getEstadoOperativoInfo(activo: VehiculoResponsableItem | null): {
+  codigo?: string | null
+  nombre?: string | null
+} {
+  if (!activo) return {}
   if ("flotaVehicularId" in activo) {
-    return activo.vehiculo?.estadoOperativoNombre
+    return {
+      codigo: activo.vehiculo?.estadoOperativoCodigo,
+      nombre: activo.vehiculo?.estadoOperativoNombre,
+    }
   }
-  return activo.estadoOperativo?.nombre
+  return {
+    codigo: activo.estadoOperativo?.codigo,
+    nombre: activo.estadoOperativo?.nombre,
+  }
 }
 
 function AsignacionVehicularForm({
@@ -590,12 +597,16 @@ function AsignacionVehicularForm({
       return
     }
 
-    const estadoNombre = getEstadoOperativoNombre(activoSeleccionado)
-    if (estadoNombre && !isVehiculoDisponible(estadoNombre)) {
-      setFormValidationWarning(
-        `El vehículo seleccionado se encuentra en estado "${estadoNombre}" y no puede ser asignado.`
-      )
-      return
+    if (activoSeleccionado) {
+      const { codigo, nombre } = getEstadoOperativoInfo(activoSeleccionado)
+      if (!isVehiculoOperativo(codigo, nombre)) {
+        setFormValidationWarning(
+          nombre
+            ? `El vehículo seleccionado se encuentra en estado "${nombre}" y no puede ser asignado.`
+            : "El vehículo seleccionado no se encuentra en estado operativo y no puede ser asignado."
+        )
+        return
+      }
     }
 
     if (!conductorId) {
@@ -665,6 +676,7 @@ function AsignacionVehicularForm({
         <VehiculoResponsableCombobox
           value={activoId}
           empleadoId={asignadoPorId}
+          soloOperativos={true}
           onValueChange={(val, item) => {
             setActivoId(val)
             setActivoSeleccionado(item ?? null)

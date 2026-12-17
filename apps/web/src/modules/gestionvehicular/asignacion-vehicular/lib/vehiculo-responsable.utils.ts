@@ -34,3 +34,18 @@ export function isVehiculoDisponible(estadoNombre?: string | null): boolean {
   }
   return true
 }
+
+export function isVehiculoOperativo(
+  estadoCodigo?: string | null,
+  estadoNombre?: string | null
+): boolean {
+  const codigoNorm = estadoCodigo?.trim().toUpperCase()
+  if (codigoNorm) {
+    return codigoNorm === "OPERATIVO"
+  }
+  const nombreNorm = estadoNombre?.trim().toUpperCase()
+  if (nombreNorm) {
+    return nombreNorm === "OPERATIVO"
+  }
+  return false
+}

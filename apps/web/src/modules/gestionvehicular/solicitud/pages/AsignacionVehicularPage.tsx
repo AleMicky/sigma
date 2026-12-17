@@ -42,6 +42,45 @@ import {
 type EstadoFiltro = "SOLICITADO" | "ASIGNADO" | "OBSERVADO" | "EN_VIAJE" | ""
 const PAGE_SIZE = appConfig.pagination.defaultPageSize
 
+const ESTADO_FILTER_GROUPS: Record<Exclude<EstadoFiltro, "">, readonly string[]> = {
+  SOLICITADO: ["SOLICITADO", "PENDIENTE"],
+  ASIGNADO: ["ASIGNADO", "ASIGNADA", "APROBADA", "APROBADO"],
+  OBSERVADO: ["OBSERVADO", "OBSERVADA", "RECHAZADO", "RECHAZADA"],
+  EN_VIAJE: [
+    "EN_VIAJE",
+    "EN_CURSO",
+    "EN_PROCESO",
+    "RETORNO",
+    "EN_RETORNO",
+    "FINALIZADA",
+    "FINALIZADO",
+    "COMPLETADA",
+    "COMPLETADO",
+  ],
+}
+
+function computeResumen(items: SolicitudVehicular[]): AsignacionVehicularResumen {
+  let porAsignar = 0
+  let asignadas = 0
+  let observadas = 0
+  let enViaje = 0
+
+  for (const item of items) {
+    const estado = (item.estado || "").trim().toUpperCase()
+    if (ESTADO_FILTER_GROUPS.SOLICITADO.includes(estado)) {
+      porAsignar++
+    } else if (ESTADO_FILTER_GROUPS.ASIGNADO.includes(estado)) {
+      asignadas++
+    } else if (ESTADO_FILTER_GROUPS.OBSERVADO.includes(estado)) {
+      observadas++
+    } else if (ESTADO_FILTER_GROUPS.EN_VIAJE.includes(estado)) {
+      enViaje++
+    }
+  }
+
+  return { porAsignar, asignadas, observadas, enViaje }
+}
+
 export function AsignacionVehicularPage() {
   const searchParams = (useSearch({ strict: false }) ?? {}) as {
     solicitudId?: string
@@ -87,59 +126,29 @@ export function AsignacionVehicularPage() {
       interfaz: "AsignacionVehicularPage",
     }),
     staleTime: 1000 * 60 * 3,
-    select: (data) => {
-      let porAsignar = 0
-      let asignadas = 0
-      let observadas = 0
-      let enViaje = 0
-
-      for (const item of data.content) {
-        const estado = (item.estado || "").toUpperCase()
-        if (estado === "SOLICITADO" || estado === "PENDIENTE") {
-          porAsignar++
-        } else if (
-          estado === "ASIGNADO" ||
-          estado === "APROBADA" ||
-          estado === "APROBADO"
-        ) {
-          asignadas++
-        } else if (
-          estado === "OBSERVADO" ||
-          estado === "OBSERVADA" ||
-          estado === "RECHAZADO"
-        ) {
-          observadas++
-        } else if (
-          estado === "EN_VIAJE" ||
-          estado === "EN_PROCESO" ||
-          estado === "FINALIZADA" ||
-          estado === "COMPLETADA"
-        ) {
-          enViaje++
-        }
-      }
-
-      return {
-        total: data.totalElements,
-        resumen: { porAsignar, asignadas, observadas, enViaje },
-      }
-    },
+    select: (data) => ({
+      total: data.totalElements,
+      resumen: computeResumen(data.content),
+    }),
   })
 
   // Consulta filtrada según parámetros activos
-  const queryParams = useMemo(
-    () => ({
+  const queryParams = useMemo(() => {
+    const estadoFilter = selectedEstado
+      ? (ESTADO_FILTER_GROUPS[selectedEstado]?.join(",") ?? selectedEstado)
+      : undefined
+
+    return {
       page: search.page,
       size: PAGE_SIZE,
       sortBy: "createdAt",
       direction: "DESC" as const,
       interfaz: "AsignacionVehicularPage",
-      ...(selectedEstado ? { estado: selectedEstado } : {}),
+      ...(estadoFilter ? { estado: estadoFilter } : {}),
       ...(selectedTipoId ? { tipoSolicitudVehicularId: selectedTipoId } : {}),
       ...(search.query ? { search: search.query } : {}),
-    }),
-    [search.page, search.query, selectedEstado, selectedTipoId]
-  )
+    }
+  }, [search.page, search.query, selectedEstado, selectedTipoId])
 
   const query = useQuery(solicitudVehicularQueries.list(queryParams))
 
@@ -160,39 +169,7 @@ export function AsignacionVehicularPage() {
     if (allQuery.data?.resumen) {
       return allQuery.data.resumen
     }
-    const list = solicitudes
-    let porAsignar = 0
-    let asignadas = 0
-    let observadas = 0
-    let enViaje = 0
-
-    for (const item of list) {
-      const estado = (item.estado || "").toUpperCase()
-      if (estado === "SOLICITADO" || estado === "PENDIENTE") {
-        porAsignar++
-      } else if (
-        estado === "ASIGNADO" ||
-        estado === "APROBADA" ||
-        estado === "APROBADO"
-      ) {
-        asignadas++
-      } else if (
-        estado === "OBSERVADO" ||
-        estado === "OBSERVADA" ||
-        estado === "RECHAZADO"
-      ) {
-        observadas++
-      } else if (
-        estado === "EN_VIAJE" ||
-        estado === "EN_PROCESO" ||
-        estado === "FINALIZADA" ||
-        estado === "COMPLETADA"
-      ) {
-        enViaje++
-      }
-    }
-
-    return { porAsignar, asignadas, observadas, enViaje }
+    return computeResumen(solicitudes)
   }, [allQuery.data?.resumen, solicitudes])
 
   const handleRefresh = useCallback(() => {
