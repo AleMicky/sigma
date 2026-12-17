@@ -7,6 +7,7 @@ import { DEFAULT_TIPO_ACTIVO_COLOR } from "@/modules/activos/tipo-activo/lib/tip
 import { getTipoActivoIcon } from "@/modules/activos/tipo-activo/lib/tipo-activo-icons"
 import type { Ubicacion } from "@/modules/parametros/ubicacion/api/ubicacion.service"
 import { TIPO_UBICACION_CONFIG } from "@/modules/parametros/ubicacion/lib/tipo-ubicacion.config"
+import { DatePickerField } from "@/shared/components/date-picker-field"
 import { FormSection } from "@/shared/components/form-section"
 import { RequiredFieldLabel } from "@/shared/components/form-dialog"
 import {
@@ -30,6 +31,7 @@ import { Input } from "@/shared/components/ui/input"
 import { Textarea } from "@/shared/components/ui/textarea"
 
 import type { ActivoFormApi } from "../../lib/activo-form.types"
+import { MIN_FECHA_ADQUISICION_DATE } from "../../schemas/activo.schema"
 
 type ActivoFormMainSectionProps = {
   form: ActivoFormApi
@@ -64,6 +66,8 @@ export function ActivoFormMainSection({
   estadosErrorMessage = null,
   onEstadoChange,
 }: ActivoFormMainSectionProps) {
+  const maxFechaAdquisicion = useMemo(() => new Date(), [])
+
   const tipoOptions = useMemo<OptionsComboboxOption[]>(
     () => tipos.map((tipo) => ({ value: tipo.id, label: tipo.nombre })),
     [tipos],
@@ -292,14 +296,16 @@ export function ActivoFormMainSection({
                     Fecha de Adquisición
                   </span>
                 </FieldLabel>
-                <Input
+                <DatePickerField
                   id={field.name}
                   name={field.name}
-                  type="date"
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={field.handleChange}
                   aria-invalid={isInvalid}
+                  placeholder="Selecciona una fecha"
+                  minDate={MIN_FECHA_ADQUISICION_DATE}
+                  maxDate={maxFechaAdquisicion}
                 />
                 {isInvalid && <FieldError errors={field.state.meta.errors} />}
               </Field>

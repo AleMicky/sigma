@@ -95,4 +95,24 @@ class GlobalExceptionHandlerTest {
         assertEquals("PROGRAMACION_ACTIVA_DUPLICADA", body.code());
         assertFalse(body.code().contains("DATA_INTEGRITY"));
     }
+
+    @Test
+    void handleDataIntegrity_paraDeleteConLlaveForanea_debeRetornar409ResourceInUse() {
+        MockHttpServletRequest deleteRequest = new MockHttpServletRequest("DELETE", "/api/v1/activos/123");
+        DataIntegrityViolationException exception = new DataIntegrityViolationException(
+                "could not execute statement",
+                new SQLException(
+                        "ERROR: update or delete on table \"activos\" violates foreign key constraint \"fk_test\" on table \"otra_tabla\"",
+                        "23503"));
+
+        ResponseEntity<ApiErrorResponse> response = handler.handleDataIntegrity(exception, deleteRequest);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        ApiErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals("RESOURCE_IN_USE", body.code());
+        assertEquals(
+                "No se puede eliminar este registro porque tiene registros asociados en otro módulo.",
+                body.message());
+    }
 }

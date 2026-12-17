@@ -9,6 +9,21 @@ const ISO_DATETIME_REGEX =
 const INTEGER_REGEX = /^-?\d+$/
 const DECIMAL_REGEX = /^-?\d+(?:\.\d+)?$/
 
+export const MIN_FECHA_ADQUISICION_YEAR = 1900
+export const MIN_FECHA_ADQUISICION_ISO = `${MIN_FECHA_ADQUISICION_YEAR}-01-01`
+export const MIN_FECHA_ADQUISICION_DATE = new Date(
+  MIN_FECHA_ADQUISICION_YEAR,
+  0,
+  1,
+)
+
+export function getTodayIsoDate(referenceDate: Date = new Date()): string {
+  const year = referenceDate.getFullYear()
+  const month = String(referenceDate.getMonth() + 1).padStart(2, "0")
+  const day = String(referenceDate.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
 export function isValidIsoDate(value: string): boolean {
   const match = ISO_DATE_REGEX.exec(value)
   if (!match) return false
@@ -62,10 +77,32 @@ export const activoSchema = z.object({
   fechaAdquisicion: z
     .string()
     .trim()
-    .refine(
-      (value) => value === "" || isValidIsoDate(value),
-      "Ingresa una fecha válida (AAAA-MM-DD)",
-    ),
+    .superRefine((value, ctx) => {
+      if (value === "") return
+
+      if (!isValidIsoDate(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Ingresa una fecha válida (AAAA-MM-DD)",
+        })
+        return
+      }
+
+      if (value < MIN_FECHA_ADQUISICION_ISO) {
+        ctx.addIssue({
+          code: "custom",
+          message: `La fecha de adquisición no puede ser anterior al año ${MIN_FECHA_ADQUISICION_YEAR}`,
+        })
+        return
+      }
+
+      if (value > getTodayIsoDate()) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La fecha de adquisición no puede ser posterior a hoy",
+        })
+      }
+    }),
 })
 
 export type ActivoDto = z.infer<typeof activoSchema>

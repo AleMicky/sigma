@@ -423,15 +423,24 @@ export function ActivoListView({
 
       <ConfirmDeleteDialog
         open={Boolean(activoToDelete)}
-        onOpenChange={(open) => !open && setActivoToDelete(null)}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) {
+            setActivoToDelete(null)
+          }
+        }}
         title="Eliminar activo"
         description={`¿Estás seguro de que deseas eliminar "${activoToDelete?.nombre}" (${activoToDelete?.codigo})? Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar activo"
         isPending={deleteMutation.isPending}
         onConfirm={async () => {
-          if (!activoToDelete) return
-          await deleteMutation.mutateAsync(activoToDelete.id)
-          setActivoToDelete(null)
+          if (!activoToDelete || deleteMutation.isPending) return
+          try {
+            await deleteMutation.mutateAsync(activoToDelete.id)
+          } catch {
+            // El error ya se notifica mediante toast en useDeleteActivo.
+          } finally {
+            setActivoToDelete(null)
+          }
         }}
       />
 

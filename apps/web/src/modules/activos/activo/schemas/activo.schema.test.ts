@@ -84,6 +84,36 @@ describe("activoSchema", () => {
     if (invalida.success) return
     expect(invalida.error.issues[0]?.path).toEqual(["fechaAdquisicion"])
   })
+
+  it("rechaza fechas de adquisición futuras como el año 5555", () => {
+    const futura = activoSchema.safeParse({
+      ...defaultActivoValues,
+      codigo: "ACT-1",
+      nombre: "Transformador",
+      tipoActivoId: "tipo-1",
+      fechaAdquisicion: "5555-01-01",
+    })
+
+    expect(futura.success).toBe(false)
+    if (futura.success) return
+    expect(futura.error.issues[0]?.path).toEqual(["fechaAdquisicion"])
+    expect(futura.error.issues[0]?.message).toContain("posterior a hoy")
+  })
+
+  it("rechaza fechas de adquisición anteriores al año 1900", () => {
+    const muyAntigua = activoSchema.safeParse({
+      ...defaultActivoValues,
+      codigo: "ACT-1",
+      nombre: "Transformador",
+      tipoActivoId: "tipo-1",
+      fechaAdquisicion: "1899-12-31",
+    })
+
+    expect(muyAntigua.success).toBe(false)
+    if (muyAntigua.success) return
+    expect(muyAntigua.error.issues[0]?.path).toEqual(["fechaAdquisicion"])
+    expect(muyAntigua.error.issues[0]?.message).toContain("1900")
+  })
 })
 
 describe("buildAtributosSchema", () => {
