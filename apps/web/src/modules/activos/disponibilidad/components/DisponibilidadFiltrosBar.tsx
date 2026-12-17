@@ -1,11 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import {
-  Activity,
-  FileSpreadsheet,
-  Loader2,
-  Search,
-  X,
-} from "lucide-react"
+import { Filter, Search, X } from "lucide-react"
 
 import { categoriaQueries } from "@/modules/activos/categoria/api/categoria.queries"
 import { estadoOperativoQueries } from "@/modules/activos/estado-operativo/api/estado-operativo.queries"
@@ -15,13 +9,13 @@ import {
   OptionsCombobox,
   type OptionsComboboxOption,
 } from "@/shared/components/options-combobox"
+import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { Card, CardContent } from "@/shared/components/ui/card"
 import { Input } from "@/shared/components/ui/input"
-import { Label } from "@/shared/components/ui/label"
+import { cn } from "@/shared/lib/utils"
 
 const REGISTRO_OPTIONS: OptionsComboboxOption[] = [
-  { value: "TODOS", label: "Todos" },
+  { value: "TODOS", label: "Registro: Todos" },
   { value: "ACTIVO", label: "Solo Activos" },
   { value: "INACTIVO", label: "Solo Inactivos" },
 ]
@@ -40,8 +34,12 @@ export interface DisponibilidadFiltrosBarProps {
   activoFilter?: boolean | null
   onActivoFilterChange: (active: boolean | null) => void
   onLimpiarFiltros: () => void
-  onExportarExcel: () => void
-  isExportingExcel?: boolean
+}
+
+type ActiveFilterChip = {
+  key: string
+  label: string
+  onRemove: () => void
 }
 
 export function DisponibilidadFiltrosBar({
@@ -58,10 +56,7 @@ export function DisponibilidadFiltrosBar({
   activoFilter,
   onActivoFilterChange,
   onLimpiarFiltros,
-  onExportarExcel,
-  isExportingExcel = false,
 }: Readonly<DisponibilidadFiltrosBarProps>) {
-  // Consultas de catálogos para los selectores
   const estadosQuery = useQuery(
     estadoOperativoQueries.list({
       page: 0,
@@ -106,7 +101,7 @@ export function DisponibilidadFiltrosBar({
   const ubicaciones = ubicacionesQuery.data?.content ?? []
 
   const estadoOptions: OptionsComboboxOption[] = [
-    { value: "TODOS", label: "Todos los estados" },
+    { value: "TODOS", label: "Estado: Todos" },
     ...estados.map((estado) => ({
       value: estado.id,
       label: estado.nombre,
@@ -114,18 +109,18 @@ export function DisponibilidadFiltrosBar({
     })),
   ]
   const categoriaOptions: OptionsComboboxOption[] = [
-    { value: "TODAS", label: "Todas las categorías" },
+    { value: "TODAS", label: "Categoría: Todas" },
     ...categorias.map((categoria) => ({
       value: categoria.id,
       label: categoria.nombre,
     })),
   ]
   const tipoOptions: OptionsComboboxOption[] = [
-    { value: "TODOS", label: "Todos los tipos" },
+    { value: "TODOS", label: "Tipo: Todos" },
     ...tipos.map((tipo) => ({ value: tipo.id, label: tipo.nombre })),
   ]
   const ubicacionOptions: OptionsComboboxOption[] = [
-    { value: "TODAS", label: "Todas las ubicaciones" },
+    { value: "TODAS", label: "Ubicación: Todas" },
     ...ubicaciones.map((ubicacion) => ({
       value: ubicacion.id,
       label: ubicacion.nombre,
@@ -146,202 +141,230 @@ export function DisponibilidadFiltrosBar({
     )
   }
 
-  const hasActiveFilters = Boolean(
-    search ||
-      estadoOperativoId ||
-      categoriaId ||
-      tipoActivoId ||
-      ubicacionId ||
-      activoFilter != null,
-  )
+  const activeChips: ActiveFilterChip[] = []
+  if (search.trim()) {
+    activeChips.push({
+      key: "search",
+      label: `Búsqueda: "${search.trim()}"`,
+      onRemove: () => onSearchChange(""),
+    })
+  }
+  if (estadoOperativoId) {
+    const label =
+      estados.find((e) => e.id === estadoOperativoId)?.nombre ?? "Estado"
+    activeChips.push({
+      key: "estado",
+      label: `Estado: ${label}`,
+      onRemove: () => onEstadoOperativoChange(null),
+    })
+  }
+  if (categoriaId) {
+    const label =
+      categorias.find((c) => c.id === categoriaId)?.nombre ?? "Categoría"
+    activeChips.push({
+      key: "categoria",
+      label: `Categoría: ${label}`,
+      onRemove: () => {
+        onCategoriaChange(null)
+        onTipoActivoChange(null)
+      },
+    })
+  }
+  if (tipoActivoId) {
+    const label = allTipos.find((t) => t.id === tipoActivoId)?.nombre ?? "Tipo"
+    activeChips.push({
+      key: "tipo",
+      label: `Tipo: ${label}`,
+      onRemove: () => onTipoActivoChange(null),
+    })
+  }
+  if (ubicacionId) {
+    const label =
+      ubicaciones.find((u) => u.id === ubicacionId)?.nombre ?? "Ubicación"
+    activeChips.push({
+      key: "ubicacion",
+      label: `Ubicación: ${label}`,
+      onRemove: () => onUbicacionChange(null),
+    })
+  }
+  if (activoFilter !== null && activoFilter !== undefined) {
+    activeChips.push({
+      key: "registro",
+      label: activoFilter ? "Registro: Activos" : "Registro: Inactivos",
+      onRemove: () => onActivoFilterChange(null),
+    })
+  }
 
   return (
-    <Card className="border-border/60 shadow-xs print:hidden">
-      <CardContent className="p-4 sm:p-5 space-y-4">
-        {/* Encabezado de barra de filtros */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Activity className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Filtros de Disponibilidad y Estado Operativo
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Consulte y segmente activos por estado técnico, categoría, tipología y ubicación física
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onLimpiarFiltros}
-                className="h-8 text-xs text-muted-foreground hover:text-foreground gap-1.5"
-              >
-                <X className="h-3.5 w-3.5" />
-                Limpiar filtros
-              </Button>
-            )}
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExportarExcel}
-              disabled={isExportingExcel}
-              className="h-8 text-xs font-medium border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+    <div className="rounded-xl border border-border/60 bg-card/70 p-2.5 shadow-2xs space-y-2 print:hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-12 gap-2 items-center">
+        {/* Búsqueda rápida */}
+        <div className="relative sm:col-span-2 md:col-span-3 lg:col-span-2 xl:col-span-3">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            id="search-activo-disp"
+            aria-label="Búsqueda rápida de activos"
+            placeholder="Buscar código, nombre o descripción..."
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="h-8 pl-8 pr-7 text-xs bg-background"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
             >
-              {isExportingExcel ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-              )}
-              {isExportingExcel ? "Generando Excel..." : "Exportar a Excel"}
-            </Button>
-          </div>
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
 
-        {/* Formulario de Filtros */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {/* Búsqueda por texto */}
-          <div className="space-y-1.5 col-span-1 sm:col-span-2">
-            <Label htmlFor="search-activo-disp" className="text-xs font-medium text-foreground">
-              Búsqueda rápida
-            </Label>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                id="search-activo-disp"
-                placeholder="Código, código alternativo, nombre o descripción..."
-                value={search}
-                onChange={(e) => onSearchChange(e.target.value)}
-                className="pl-8 h-9 text-xs"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => onSearchChange("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Estado Operativo */}
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-estado-operativo" className="text-xs font-medium text-foreground">
-              Estado Operativo
-            </Label>
-            <OptionsCombobox
-              id="filtro-estado-operativo"
-              options={estadoOptions}
-              value={estadoOperativoId ?? "TODOS"}
-              onValueChange={(val) =>
-                onEstadoOperativoChange(!val || val === "TODOS" ? null : val)
-              }
-              placeholder="Todos los estados"
-              ariaLabel="Estado Operativo"
-              size="sm"
-              className="w-full"
-              renderOption={renderEstadoOption}
-              emptyMessage="No se encontraron estados operativos"
-            />
-          </div>
-
-          {/* Categoría */}
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-categoria" className="text-xs font-medium text-foreground">
-              Categoría
-            </Label>
-            <OptionsCombobox
-              id="filtro-categoria"
-              options={categoriaOptions}
-              value={categoriaId ?? "TODAS"}
-              onValueChange={(val) => {
-                onCategoriaChange(!val || val === "TODAS" ? null : val)
-                onTipoActivoChange(null) // Reset tipo activo
-              }}
-              placeholder="Todas las categorías"
-              ariaLabel="Categoría"
-              size="sm"
-              className="w-full"
-              emptyMessage="No se encontraron categorías"
-            />
-          </div>
-
-          {/* Tipo de Activo */}
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-tipo-activo" className="text-xs font-medium text-foreground">
-              Tipo de Activo
-            </Label>
-            <OptionsCombobox
-              id="filtro-tipo-activo"
-              options={tipoOptions}
-              value={tipoActivoId ?? "TODOS"}
-              onValueChange={(val) =>
-                onTipoActivoChange(!val || val === "TODOS" ? null : val)
-              }
-              placeholder="Todos los tipos"
-              ariaLabel="Tipo de Activo"
-              size="sm"
-              className="w-full"
-              emptyMessage="No se encontraron tipos de activo"
-            />
-          </div>
-
-          {/* Ubicación */}
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-ubicacion" className="text-xs font-medium text-foreground">
-              Ubicación
-            </Label>
-            <OptionsCombobox
-              id="filtro-ubicacion"
-              options={ubicacionOptions}
-              value={ubicacionId ?? "TODAS"}
-              onValueChange={(val) =>
-                onUbicacionChange(!val || val === "TODAS" ? null : val)
-              }
-              placeholder="Todas las ubicaciones"
-              ariaLabel="Ubicación"
-              size="sm"
-              className="w-full"
-              emptyMessage="No se encontraron ubicaciones"
-            />
-          </div>
-
-          {/* Estado Registro */}
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-registro" className="text-xs font-medium text-foreground">
-              Registro
-            </Label>
-            <OptionsCombobox
-              id="filtro-registro"
-              options={REGISTRO_OPTIONS}
-              value={
-                activoFilter === null || activoFilter === undefined
-                  ? "TODOS"
-                  : activoFilter
-                    ? "ACTIVO"
-                    : "INACTIVO"
-              }
-              onValueChange={(val) => {
-                if (!val || val === "TODOS") onActivoFilterChange(null)
-                else if (val === "ACTIVO") onActivoFilterChange(true)
-                else onActivoFilterChange(false)
-              }}
-              placeholder="Todos"
-              ariaLabel="Registro"
-              size="sm"
-              className="w-full"
-            />
-          </div>
+        {/* Estado Operativo */}
+        <div className="xl:col-span-2">
+          <OptionsCombobox
+            id="filtro-estado-operativo"
+            options={estadoOptions}
+            value={estadoOperativoId ?? "TODOS"}
+            onValueChange={(val) =>
+              onEstadoOperativoChange(!val || val === "TODOS" ? null : val)
+            }
+            placeholder="Estado Operativo"
+            ariaLabel="Estado Operativo"
+            size="sm"
+            className={cn(
+              "w-full",
+              estadoOperativoId && "border-primary/50 bg-primary/5",
+            )}
+            renderOption={renderEstadoOption}
+            emptyMessage="Sin estados operativos"
+          />
         </div>
-      </CardContent>
-    </Card>
+
+        {/* Categoría */}
+        <div className="xl:col-span-2">
+          <OptionsCombobox
+            id="filtro-categoria"
+            options={categoriaOptions}
+            value={categoriaId ?? "TODAS"}
+            onValueChange={(val) => {
+              onCategoriaChange(!val || val === "TODAS" ? null : val)
+              onTipoActivoChange(null)
+            }}
+            placeholder="Categoría"
+            ariaLabel="Categoría"
+            size="sm"
+            className={cn(
+              "w-full",
+              categoriaId && "border-primary/50 bg-primary/5",
+            )}
+            emptyMessage="Sin categorías"
+          />
+        </div>
+
+        {/* Tipo de Activo */}
+        <div className="xl:col-span-2">
+          <OptionsCombobox
+            id="filtro-tipo-activo"
+            options={tipoOptions}
+            value={tipoActivoId ?? "TODOS"}
+            onValueChange={(val) =>
+              onTipoActivoChange(!val || val === "TODOS" ? null : val)
+            }
+            placeholder="Tipo de Activo"
+            ariaLabel="Tipo de Activo"
+            size="sm"
+            className={cn(
+              "w-full",
+              tipoActivoId && "border-primary/50 bg-primary/5",
+            )}
+            emptyMessage="Sin tipos de activo"
+          />
+        </div>
+
+        {/* Ubicación */}
+        <div className="xl:col-span-2">
+          <OptionsCombobox
+            id="filtro-ubicacion"
+            options={ubicacionOptions}
+            value={ubicacionId ?? "TODAS"}
+            onValueChange={(val) =>
+              onUbicacionChange(!val || val === "TODAS" ? null : val)
+            }
+            placeholder="Ubicación"
+            ariaLabel="Ubicación"
+            size="sm"
+            className={cn(
+              "w-full",
+              ubicacionId && "border-primary/50 bg-primary/5",
+            )}
+            emptyMessage="Sin ubicaciones"
+          />
+        </div>
+
+        {/* Registro */}
+        <div className="xl:col-span-1">
+          <OptionsCombobox
+            id="filtro-registro"
+            options={REGISTRO_OPTIONS}
+            value={
+              activoFilter === null || activoFilter === undefined
+                ? "TODOS"
+                : activoFilter
+                  ? "ACTIVO"
+                  : "INACTIVO"
+            }
+            onValueChange={(val) => {
+              if (!val || val === "TODOS") onActivoFilterChange(null)
+              else if (val === "ACTIVO") onActivoFilterChange(true)
+              else onActivoFilterChange(false)
+            }}
+            placeholder="Registro"
+            ariaLabel="Registro"
+            size="sm"
+            className={cn(
+              "w-full",
+              activoFilter != null && "border-primary/50 bg-primary/5",
+            )}
+          />
+        </div>
+      </div>
+
+      {/* Chips de filtros activos */}
+      {activeChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2">
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground mr-0.5">
+            <Filter className="h-3 w-3" />
+            Filtros ({activeChips.length}):
+          </span>
+          {activeChips.map((chip) => (
+            <Badge
+              key={chip.key}
+              variant="secondary"
+              className="h-5 gap-1 rounded-md px-1.5 text-[10.5px] font-normal"
+            >
+              <span className="max-w-[180px] truncate">{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.onRemove}
+                aria-label={`Quitar filtro ${chip.label}`}
+                className="rounded-xs text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-2.5 w-2.5" />
+              </button>
+            </Badge>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onLimpiarFiltros}
+            className="h-5 px-1.5 text-[10.5px] text-muted-foreground hover:text-foreground ml-auto"
+          >
+            Limpiar todo
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }

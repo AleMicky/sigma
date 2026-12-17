@@ -30,6 +30,7 @@ import { cn } from "@/shared/lib/utils"
 import { useDeleteActivo, useSetActivoActivo } from "../api/activo.mutations"
 import type { Activo } from "../api/activo.service"
 import { CambiarEstadoOperativoDialog } from "./CambiarEstadoOperativoDialog"
+import { ConfirmToggleActivoDialog } from "./ConfirmToggleActivoDialog"
 
 type ActivoGridViewProps = {
   activos: Activo[]
@@ -47,6 +48,7 @@ export function ActivoGridView({
   canManage = false,
 }: Readonly<ActivoGridViewProps>) {
   const [activoToDelete, setActivoToDelete] = useState<Activo | null>(null)
+  const [activoToToggle, setActivoToToggle] = useState<Activo | null>(null)
   const [activoParaCambiarEstado, setActivoParaCambiarEstado] =
     useState<Activo | null>(null)
   const { copiedKey: copiedId, copy } = useCopyToClipboard()
@@ -331,12 +333,7 @@ export function ActivoGridView({
                       variant="ghost"
                       size="icon-xs"
                       disabled={isToggling}
-                      onClick={() => {
-                        setActivoMutation.mutate({
-                          id: activo.id,
-                          activo: !isActivo,
-                        })
-                      }}
+                      onClick={() => setActivoToToggle(activo)}
                       className={cn(
                         "size-7 cursor-pointer",
                         isActivo
@@ -401,6 +398,31 @@ export function ActivoGridView({
             // El error ya se notifica mediante toast en useDeleteActivo.
           } finally {
             setActivoToDelete(null)
+          }
+        }}
+      />
+
+      <ConfirmToggleActivoDialog
+        open={Boolean(activoToToggle)}
+        onOpenChange={(open) => {
+          if (!open && !setActivoMutation.isPending) {
+            setActivoToToggle(null)
+          }
+        }}
+        activo={activoToToggle}
+        isPending={setActivoMutation.isPending}
+        onConfirm={async () => {
+          if (!activoToToggle || setActivoMutation.isPending) return
+          const nextActivo = activoToToggle.activo === false
+          try {
+            await setActivoMutation.mutateAsync({
+              id: activoToToggle.id,
+              activo: nextActivo,
+            })
+          } catch {
+            // El error ya se notifica mediante toast en useSetActivoActivo.
+          } finally {
+            setActivoToToggle(null)
           }
         }}
       />
